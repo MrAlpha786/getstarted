@@ -25,19 +25,33 @@ export type ComponentLoader = () => Promise<{
 	default: Component<{ id: string }> | Component<Record<string, never>>;
 }>;
 
-export interface WidgetDefinition {
+interface Widget {
 	/** The folder's name. Saved settings use it, so it must never change. */
 	id: string;
 	name: string;
 	component: ComponentLoader;
 	/** The widget's own page, opened from the list under Settings, General. */
 	settings?: ComponentLoader;
-	/** Smallest and largest size, in cells. */
-	size: { minW: number; maxW: number; minH: number; maxH: number };
-	/** Where it starts. If that is taken, the first free space is used instead. */
-	place: (screen: Screen) => Rect;
 	/** Lower numbers are placed, and listed in Settings, first. */
 	order: number;
 }
 
-export const defineWidget = (definition: WidgetDefinition) => definition;
+/** A widget that takes a place on the grid. */
+export interface GridWidget extends Widget {
+	/** Smallest and largest size, in cells. */
+	size: { minW: number; maxW: number; minH: number; maxH: number };
+	/** Where it starts. If that is taken, the first free space is used instead. */
+	place: (screen: Screen) => Rect;
+}
+
+/** A widget that covers the whole screen, behind the others. It is never moved or resized. */
+export interface BackgroundWidget extends Widget {
+	background: true;
+}
+
+export type WidgetDefinition = GridWidget | BackgroundWidget;
+
+export const isBackground = <T extends object>(widget: T): widget is T & { background: true } =>
+	'background' in widget;
+
+export const defineWidget = <T extends WidgetDefinition>(definition: T) => definition;

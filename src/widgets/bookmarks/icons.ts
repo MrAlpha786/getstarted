@@ -1,4 +1,4 @@
-import { cachedValue } from '@/platform/storage';
+import { localValue } from '@/platform/storage';
 
 /**
  * A bookmark's icon comes from Chrome's own favicon cache where there is one (the Chrome
@@ -38,7 +38,7 @@ const CACHE = 'siteIcons';
 
 const chromeExtension = location.protocol === 'chrome-extension:';
 
-const stored = cachedValue<Record<string, Entry>>(CACHE);
+const stored = localValue<Record<string, Entry>>(CACHE);
 /** Undefined while the bookmarks are not on the page. */
 let cache: Record<string, Entry> | undefined;
 
