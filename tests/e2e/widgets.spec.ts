@@ -46,6 +46,10 @@ test('moves a widget in whole cells, and remembers it', async ({ page }) => {
 });
 
 test('resizes by a handle, up to the largest size', async ({ page }) => {
+	// The clock sits where the greeting is about to grow.
+	await openSettings(page, 'General');
+	await page.getByRole('switch', { name: 'Show Clock' }).click();
+	await page.getByRole('button', { name: 'Close settings' }).click();
 	await arrange(page);
 	const before = await box(page, 'greeting');
 	await page.getByRole('group', { name: /^Greeting widget/ }).click();

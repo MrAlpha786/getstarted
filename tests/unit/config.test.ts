@@ -124,6 +124,7 @@ describe('settings from every earlier version', () => {
 		const file = JSON.parse(serializeSettings(copy(), pkg.version));
 		expect(Object.keys(file.config.widgets).sort()).toEqual([
 			'bookmarks',
+			'clock',
 			'greeting',
 			'search',
 			'wallpaper'
