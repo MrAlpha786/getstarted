@@ -3,6 +3,7 @@
 	import Upload from '@lucide/svelte/icons/upload';
 	import { Button } from '$lib/components/ui/button';
 	import { userConfig } from '@/core/config.svelte';
+	import { theme } from '@/features/theme/theme.svelte';
 	import { parseSettings, serializeSettings } from './transfer';
 
 	const version = import.meta.env.APP_VERSION;
@@ -12,9 +13,12 @@
 	let fileInput: HTMLInputElement;
 
 	function exportSettings() {
-		const blob = new Blob([serializeSettings(userConfig.value, version)], {
-			type: 'application/json'
-		});
+		const blob = new Blob(
+			[serializeSettings({ ...userConfig.value, theme: theme.setting }, version)],
+			{
+				type: 'application/json'
+			}
+		);
 		const link = document.createElement('a');
 		link.href = URL.createObjectURL(blob);
 		link.download = fileName;
@@ -34,6 +38,7 @@
 		}
 		try {
 			await userConfig.save(result.config);
+			if (result.config.theme) theme.set(result.config.theme);
 			const skipped = result.dropped
 				? ` Skipped ${result.dropped} bookmark(s) without a usable address.`
 				: '';

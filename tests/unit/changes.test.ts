@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import defaultConfig from '@/core/defaults';
 import {
 	addBookmark,
 	inOrder,
 	removeBookmark,
 	restoreBookmark,
 	setOrder
-} from '@/features/bookmarks/changes';
+} from '@/widgets/bookmarks/changes';
+import config from '@/widgets/bookmarks/config';
 
-const cards = () => structuredClone(defaultConfig.cards);
+const cards = () => structuredClone(config.defaults.cards);
 const labels = (list: ReturnType<typeof cards>) => inOrder(list).map((e) => e.bookmark.label);
 
 describe('the single grid over the stored cards', () => {

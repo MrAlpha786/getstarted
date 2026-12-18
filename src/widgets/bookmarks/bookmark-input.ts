@@ -1,4 +1,4 @@
-import { bookmarkSchema } from '@/core/schema';
+import { bookmarkSchema } from './model';
 
 export interface BookmarkInput {
 	label: string;

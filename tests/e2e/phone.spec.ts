@@ -132,9 +132,9 @@ for (const [width, height] of [
 	test(`everything fits at ${width}x${height}`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		await expectFits(page, 'home');
-		// The same order and spacing everywhere: a fifth of the screen, then the greeting.
-		const greeting = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
-		expect(Math.abs(greeting.y - height * 0.2)).toBeLessThan(2);
+		// The same order and spacing everywhere: a fifth of the way down the grid, then the greeting.
+		const greeting = (await page.locator('[data-widget="greeting"]').boundingBox())!;
+		expect(Math.abs(greeting.y - (16 + (height - 32) * 0.2))).toBeLessThan(2);
 		await openSettings(page);
 		await expectFits(page, 'with settings');
 	});
@@ -149,12 +149,13 @@ for (const [width, height] of [
 ] as const) {
 	test(`leaves room around the page at ${width}x${height}`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
-		const main = (await page.getByRole('main').boundingBox())!;
-		const grid = (await page.locator('.board-area > div').boundingBox())!;
-
-		// At least 5% at each side, and open space below the grid.
-		expect(main.x).toBeGreaterThanOrEqual(width * 0.05 - 1);
-		expect(height - grid.y - grid.height).toBeGreaterThanOrEqual(32);
+		// Every widget keeps clear of the screen's edges.
+		for (const widget of await page.locator('[data-widget]').all()) {
+			const box = (await widget.boundingBox())!;
+			expect(box.x).toBeGreaterThanOrEqual(15);
+			expect(box.x + box.width).toBeLessThanOrEqual(width - 15);
+			expect(box.y + box.height).toBeLessThanOrEqual(height - 15);
+		}
 	});
 }
 

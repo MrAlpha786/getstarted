@@ -1,36 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import defaultConfig from '@/core/defaults';
 import { latestMigrationId, upgradeConfig } from '@/core/migrations';
-import { schemeSchema, userConfigSchema } from '@/core/schema';
-import { getSearchEngine, searchEngines } from '@/features/search/engines';
+import { schemeSchema, userConfigSchema, type UserConfig } from '@/core/schema';
 import { parseSettings, serializeSettings } from '@/features/settings/transfer';
 import { activeScheme, schemeCss, schemes } from '@/features/theme/schemes';
-import { validateSettings } from '@/features/settings/validation';
+import type { Card } from '@/widgets/bookmarks/model';
+import { getSearchEngine, searchEngines } from '@/widgets/search/engines';
 import saved from '../fixtures/settings-v0.3.0.json' with { type: 'json' };
 import pkg from '../../package.json' with { type: 'json' };
 
 const copy = () => structuredClone(defaultConfig);
 
+const cardsOf = (config: UserConfig) =>
+	(config.widgets.bookmarks!.config as { cards: Card[] }).cards;
+
 describe('settings validation', () => {
-	it('accepts the defaults and data saved by v0.3.0', () => {
+	it('accepts the defaults', () => {
 		expect(userConfigSchema.safeParse(defaultConfig).success).toBe(true);
-		expect(userConfigSchema.safeParse(saved).success).toBe(true);
 	});
 
-	it('reports each invalid field by its path', () => {
+	it('reports each invalid field by its path, from the widget that owns it', () => {
 		const config = copy();
-		config.userName = '';
-		config.searchEngine = 'nope';
-		config.cards[1]!.bookmarks[0]!.url = 'not a url';
+		config.widgets.greeting!.config = { name: '' };
+		config.widgets.search!.config = { engine: 'nope' };
+		cardsOf(config)[1]!.bookmarks[0]!.url = 'not a url';
 
-		const errors = validateSettings(config);
+		const result = userConfigSchema.safeParse(config);
 
-		expect(errors).toMatchObject({
-			userName: 'Username is required',
-			searchEngine: expect.any(String),
-			'cards.1.bookmarks.0.url': 'Must be a valid URL'
-		});
-		expect(validateSettings(copy())).toEqual({});
+		expect(result.error?.issues.map((issue) => issue.path.join('.')).sort()).toEqual([
+			'widgets.bookmarks.config.cards.1.bookmarks.0.url',
+			'widgets.greeting.config.name',
+			'widgets.search.config.engine'
+		]);
 	});
 });
 
@@ -61,9 +62,11 @@ describe('settings from every earlier version', () => {
 			ok: true,
 			dropped: 0,
 			config: {
-				userName: saved.userName,
-				searchEngine: saved.searchEngine,
-				cards: saved.cards,
+				widgets: {
+					greeting: { config: { name: saved.userName } },
+					search: { config: { engine: saved.searchEngine } },
+					bookmarks: { config: { cards: saved.cards } }
+				},
 				colorScheme: 'classic',
 				migrationId: latestMigrationId
 			}
@@ -94,29 +97,32 @@ describe('settings from every earlier version', () => {
 		};
 		const result = upgradeConfig(damaged, pkg.version)!;
 		expect(result.dropped).toBe(2);
-		expect(result.config).toMatchObject({
-			userName: 'User',
-			searchEngine: 'bing',
-			theme: 'system',
-			cards: [
-				{
-					name: 'Card 1',
-					bookmarks: [
-						{ id: 1, label: 'google', url: 'https://google.com' },
-						{ id: 8, label: 'same id', url: 'https://example.com' },
-						{ id: 7, label: 'text id', url: 'about:blank' }
-					]
-				},
-				{ name: 'Empty', bookmarks: [] }
-			]
-		});
-		expect(new Set(result.config.cards.map((c) => c.id)).size).toBe(2);
+		expect(result.config.theme).toBeUndefined();
+		expect(result.config.widgets.greeting?.config).toEqual({ name: 'User' });
+		expect(result.config.widgets.search?.config).toEqual({ engine: 'bing' });
+		expect(cardsOf(result.config)).toMatchObject([
+			{
+				name: 'Card 1',
+				bookmarks: [
+					{ id: 1, label: 'google', url: 'https://google.com' },
+					{ id: 8, label: 'same id', url: 'https://example.com' },
+					{ id: 7, label: 'text id', url: 'about:blank' }
+				]
+			},
+			{ name: 'Empty', bookmarks: [] }
+		]);
+		expect(new Set(cardsOf(result.config).map((c) => c.id)).size).toBe(2);
 	});
 
 	it('changes nothing the second time', () => {
 		const once = upgradeConfig(v02, pkg.version)!;
 		expect(once.outdated).toBe(true);
 		expect(upgradeConfig(once.config, pkg.version)).toEqual({ ...once, outdated: false });
+	});
+
+	it('exports every widget in the one file', () => {
+		const file = JSON.parse(serializeSettings(copy(), pkg.version));
+		expect(Object.keys(file.config.widgets).sort()).toEqual(['bookmarks', 'greeting', 'search']);
 	});
 
 	it('imports its own export unchanged', () => {
@@ -126,7 +132,7 @@ describe('settings from every earlier version', () => {
 
 	it.each([
 		['text that is not JSON', 'nonsense'],
-		['something without bookmark cards', '{"config":{"userName":"x"}}'],
+		['something without widgets or bookmark cards', '{"config":{"userName":"x"}}'],
 		['a newer major version', JSON.stringify({ version: '99.0.0', config: saved })]
 	])('rejects %s', (_, text) => {
 		expect(parseSettings(text, pkg.version).ok).toBe(false);

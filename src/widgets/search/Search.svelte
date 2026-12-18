@@ -1,10 +1,13 @@
 <script lang="ts">
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
+	import { widgetState } from '@/core/widget-state.svelte';
 	import { hasBrowserSearch, runSearch } from '@/platform/search';
-	import type { SearchEngine } from './engines';
+	import config from './config';
+	import { getSearchEngine } from './engines';
 
-	let { engine }: { engine: SearchEngine } = $props();
+	const store = widgetState(config);
+	const engine = $derived(getSearchEngine(store.value.engine));
 
 	let query = $state('');
 	const isEmpty = $derived(query.trim() === '');
