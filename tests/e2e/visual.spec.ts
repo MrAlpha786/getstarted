@@ -7,6 +7,8 @@ test.skip(!!process.env.CI, 'screenshot baselines are machine-specific');
 for (const theme of ['light', 'dark'] as const) {
 	test(`looks unchanged (${theme})`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+		// The clock must read the same in every run.
+		await page.clock.setFixedTime(new Date(2026, 0, 5, 10, 8));
 		await page.goto('/');
 		await page.evaluate(() => document.fonts.ready);
 		await expect(page).toHaveScreenshot(`home-${theme}.png`);
