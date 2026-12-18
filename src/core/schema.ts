@@ -43,7 +43,7 @@ export const userConfigSchema = z.object({
 		.array(z.object({ id: z.string(), name: z.string(), url: z.string() }))
 		.optional(),
 	theme: themeSettingSchema.default('system'),
-	colorScheme: z.string().default('gruvbox'),
+	colorScheme: z.string().default('classic'),
 	customScheme: schemeSchema.optional(),
 	iconShape: z.enum(iconShapes).default('none').catch('none'),
 	iconSize: z.enum(iconSizes).default('medium').catch('medium'),

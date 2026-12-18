@@ -64,7 +64,7 @@ describe('settings from every earlier version', () => {
 				userName: saved.userName,
 				searchEngine: saved.searchEngine,
 				cards: saved.cards,
-				colorScheme: 'gruvbox',
+				colorScheme: 'classic',
 				migrationId: latestMigrationId
 			}
 		});
@@ -134,7 +134,7 @@ describe('settings from every earlier version', () => {
 });
 
 describe('color schemes', () => {
-	it('has at least ten valid built-in schemes, Gruvbox first', () => {
+	it('has at least ten valid built-in schemes, Classic first', () => {
 		expect(schemes.length).toBeGreaterThanOrEqual(10);
 		expect(new Set(schemes.map((s) => s.id)).size).toBe(schemes.length);
 		for (const scheme of schemes) expect(schemeSchema.safeParse(scheme).success).toBe(true);
@@ -142,15 +142,30 @@ describe('color schemes', () => {
 	});
 
 	it('uses the custom scheme when chosen, and falls back to the default', () => {
-		const custom = structuredClone(schemes[2]!);
+		const custom = structuredClone(schemes[3]!);
 		expect(activeScheme('custom', custom)).toBe(custom);
 		expect(activeScheme('custom')).toBe(schemes[0]);
 		expect(activeScheme('no-such-scheme')).toBe(schemes[0]);
 		expect(schemeCss(custom)).toContain(`--box:${custom.light.box}`);
 	});
 
+	// Nothing but colour sets the search box apart from the page.
+	it('has boxes that stand out from the page in every scheme', () => {
+		const lightness = (hex: string) => {
+			const [r, g, b] = [1, 3, 5].map((i) => {
+				const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+				return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05;
+		};
+		for (const { id, light, dark } of schemes) {
+			expect(lightness(light.box) / lightness(light.background), id).toBeGreaterThanOrEqual(1.15);
+			expect(lightness(dark.box) / lightness(dark.background), id).toBeGreaterThanOrEqual(1.25);
+		}
+	});
+
 	it('keeps a custom scheme through export and import, and rejects bad colors', () => {
-		const { light, dark } = schemes[2]!;
+		const { light, dark } = schemes[3]!;
 		const config = { ...copy(), colorScheme: 'custom', customScheme: { light, dark } };
 		const result = parseSettings(serializeSettings(config, pkg.version), pkg.version);
 		expect(result).toEqual({ ok: true, config, dropped: 0 });
