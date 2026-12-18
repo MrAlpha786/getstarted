@@ -4,14 +4,18 @@
 
 	const { searchEngine }: { searchEngine: SearchEngine } = $props();
 
+	// chrome.search exists only inside the installed Chrome extension. Elsewhere (dev server,
+	// hosted site) we open the configured search engine's URL instead.
+	const useBrowserSearch = !isFirefox() && !!window.chrome?.search?.query;
+
 	let searchValue = $state('');
-	let placeholder = $derived(`Search ${isFirefox() ? searchEngine.name : ''}...`);
+	let placeholder = $derived(`Search ${useBrowserSearch ? '' : searchEngine.name}...`);
 	let searchIsEmpty = $derived(searchValue.trim() == '');
 
 	function performSearch(e: Event) {
 		e.preventDefault();
 		if (!searchValue) return;
-		if (!isFirefox()) window.chrome.search.query({ text: searchValue });
+		if (useBrowserSearch) window.chrome.search.query({ text: searchValue });
 		else window.open(searchEngine.url + encodeURIComponent(searchValue), '_self');
 	}
 
