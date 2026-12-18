@@ -27,3 +27,8 @@ artifacts
 # Test output
 test-results
 playwright-report
+
+# WXT
+.output
+.wxt
+web-ext.config.ts

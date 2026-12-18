@@ -6,7 +6,7 @@ test('Firefox: the chosen search engine is saved and used', async ({ page }) => 
 		const read = () => JSON.parse(localStorage.getItem('fake-sync') ?? '{}');
 		Object.assign(window, {
 			browser: {
-				runtime: {},
+				runtime: { id: 'test' },
 				storage: {
 					sync: {
 						get: async (key: string) => ({ [key]: read()[key] }),

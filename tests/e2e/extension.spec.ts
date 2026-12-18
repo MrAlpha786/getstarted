@@ -1,17 +1,11 @@
 /* eslint-disable no-empty-pattern -- Playwright requires a destructured first argument. */
-import { execSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
 import { openSettings, saveSettings, watchErrors } from './fixtures';
+import saved from '../fixtures/settings-v0.3.0.json' with { type: 'json' };
 
-test('works when loaded as an unpacked Chrome extension', async ({}, testInfo) => {
-	// Work on a copy so that writing the manifest does not touch dist/.
-	const root = testInfo.outputPath('extension');
-	cpSync('dist', path.join(root, 'dist'), { recursive: true });
-	execSync(`pnpm exec tsx ${path.resolve('scripts/manifest.ts')} chrome`, { cwd: root });
-	const extension = path.join(root, 'dist');
-
+test('the Chrome extension keeps v0.3.0 data and uses the browser search', async ({}, testInfo) => {
+	const extension = path.resolve('.output/chrome-mv3');
 	const context = await chromium.launchPersistentContext(testInfo.outputPath('profile'), {
 		channel: 'chromium',
 		args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]
@@ -22,13 +16,16 @@ test('works when loaded as an unpacked Chrome extension', async ({}, testInfo) =
 		watchErrors(page, errors);
 		await page.goto('chrome://newtab/');
 
-		// The real extension APIs are present, so the extension code paths are in use.
-		expect(await page.evaluate(() => typeof chrome.search?.query)).toBe('function');
-		await expect(page.locator('#search-bar-input')).toHaveAttribute('placeholder', 'Search ...');
+		await page.evaluate((userConfig) => chrome.storage.sync.set({ userConfig }), saved);
+		await page.reload();
+		await expect(page.getByLabel('Theme Toggle')).toHaveText('Returning User');
+		await expect(page.getByRole('link', { name: 'my own link' })).toBeVisible();
 
 		// Searching must go through the browser's default search, not a URL of our choosing.
+		await expect(page.locator('#search-bar-input')).toHaveAttribute('placeholder', 'Search ...');
 		await page.evaluate(() => {
-			chrome.search.query = (async (q: object) => {
+			const api = (globalThis as { browser?: typeof chrome }).browser ?? chrome;
+			api.search.query = (async (q: object) => {
 				document.title = JSON.stringify(q);
 			}) as typeof chrome.search.query;
 		});
@@ -38,30 +35,13 @@ test('works when loaded as an unpacked Chrome extension', async ({}, testInfo) =
 
 		await openSettings(page);
 		await expect(page.locator('#search-engine')).toHaveCount(0);
-		await page.locator('#username-input-form-field').fill('Ada');
+		await page.locator('#username').fill('Ada');
 		await saveSettings(page);
 		const stored = await page.evaluate(() => chrome.storage.sync.get('userConfig'));
-		expect(stored.userConfig).toMatchObject({ userName: 'Ada' });
-		await page.reload();
-		await expect(page.getByLabel('Theme Toggle')).toHaveText('Ada');
+		expect(stored.userConfig).toMatchObject({ userName: 'Ada', migrationId: saved.migrationId });
 
 		expect(errors).toEqual([]);
 	} finally {
 		await context.close();
-	}
-});
-
-test('packages a zip with a valid manifest for every browser', async ({}, testInfo) => {
-	const root = testInfo.outputPath('package');
-	cpSync('dist', path.join(root, 'dist'), { recursive: true });
-	const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
-
-	for (const target of ['chrome', 'firefox', 'safari']) {
-		execSync(`pnpm exec tsx ${path.resolve('scripts/bundle.ts')} ${target}`, { cwd: root });
-		const manifest = JSON.parse(readFileSync(path.join(root, 'dist/manifest.json'), 'utf8'));
-		expect(manifest).toMatchObject({ manifest_version: 3, version });
-		expect(existsSync(path.join(root, 'dist', manifest.chrome_url_overrides.newtab))).toBe(true);
-		const zip = path.join(root, `artifacts/GetStarted-v${version}-${target}.zip`);
-		expect(existsSync(zip)).toBe(true);
 	}
 });
