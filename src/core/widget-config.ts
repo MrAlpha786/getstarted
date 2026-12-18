@@ -19,7 +19,7 @@ export interface WidgetConfig<T> {
 	legacy?: (settings: Data) => Data;
 	/** Something too large for the settings, which an export still carries. */
 	file?: {
-		get: () => Promise<string | null>;
+		get: () => Promise<unknown>;
 		/** Gets whatever the file held: check it before keeping it. */
 		set: (value: unknown) => Promise<void>;
 	};

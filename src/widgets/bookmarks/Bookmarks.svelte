@@ -2,13 +2,13 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
-	import { mount, onDestroy, tick, unmount } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { dndzone, SOURCES, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import * as Carousel from '$lib/components/ui/carousel';
-	import { Toaster } from '$lib/components/ui/sonner';
+	import { messages } from '@/components/messages';
 	import type { CarouselAPI } from '$lib/components/ui/carousel/context';
 	import { widgetState } from '@/core/widget-state.svelte';
 	import type { BookmarkInput } from './bookmark-input';
@@ -107,19 +107,6 @@
 		clearInterval(turning);
 		releaseIcons();
 	});
-
-	/*
-	 * Messages belong to the bookmarks, so they are loaded and removed with them. Put on the body:
-	 * inside a widget's box they could not sit at the bottom of the screen. Raised, so that they do
-	 * not cover the settings button.
-	 */
-	function messages() {
-		const toaster = mount(Toaster, {
-			target: document.body,
-			props: { position: 'bottom-center', offset: { bottom: 72 }, mobileOffset: { bottom: 72 } }
-		});
-		return () => void unmount(toaster);
-	}
 
 	function openDialog(tile?: Tile) {
 		editorUsed = true;
@@ -361,6 +348,8 @@
 						aria-label="Bookmarks, page {page + 1}"
 						use:dndzone={{
 							items: tiles,
+							// Icons move between the pages, and nowhere else that takes drops.
+							type: 'bookmarks',
 							flipDurationMs,
 							delayTouchStart: HOLD,
 							// The links are the tab stops, not the list or its items.

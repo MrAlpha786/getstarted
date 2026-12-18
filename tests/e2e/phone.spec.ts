@@ -149,6 +149,9 @@ for (const [width, height] of [
 ] as const) {
 	test(`leaves room around the page at ${width}x${height}`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
+		// Loaded at this size, as some widgets have no room on a small screen.
+		await page.reload();
+		await expect(page.locator('[data-widget="bookmarks"] .tile').first()).toBeVisible();
 		// Every widget keeps clear of the screen's edges.
 		for (const widget of await page.locator('[data-widget]').all()) {
 			const box = (await widget.boundingBox())!;

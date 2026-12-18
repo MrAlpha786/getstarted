@@ -127,6 +127,7 @@ describe('settings from every earlier version', () => {
 			'clock',
 			'greeting',
 			'search',
+			'todo',
 			'wallpaper'
 		]);
 	});

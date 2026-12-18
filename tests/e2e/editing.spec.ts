@@ -24,6 +24,8 @@ async function carryDown(page: Page, name: string) {
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
+	// The bookmarks load after the page does.
+	await expect(icons(page).first()).toBeVisible();
 });
 
 test('shows two rows to a page, with dots to turn between them', async ({ page }) => {
