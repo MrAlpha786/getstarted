@@ -1,8 +1,10 @@
+import { cachedValue } from '@/platform/storage';
+
 /**
  * A bookmark's icon comes from Chrome's own favicon cache where there is one (the Chrome
  * extension), and otherwise from the site itself, at the usual addresses. No online icon service
- * learns what is bookmarked. What is found is remembered, so a page load or a change of category
- * does not look again.
+ * learns what is bookmarked. What is found is remembered for a week, so a new tab does not look
+ * again.
  */
 export interface Icon {
 	src: string;
@@ -29,33 +31,48 @@ const PATHS = [
 
 /** Sharp enough for the largest icon size on a high-density screen: stop looking. */
 const SHARP = 96;
-const DAY = 24 * 60 * 60 * 1000;
-/** Sites change their icons rarely; one that had none is worth asking again sooner. */
-const KEEP_FOUND = 30 * DAY;
-const KEEP_MISSING = 7 * DAY;
+/** How long an icon, or the lack of one, is remembered. */
+const KEEP = 7 * 24 * 60 * 60 * 1000;
 // Safe to lose, so it is not part of the user's settings.
 const CACHE = 'siteIcons';
 
 const chromeExtension = location.protocol === 'chrome-extension:';
 
+const stored = cachedValue<Record<string, Entry>>(CACHE);
+/** Undefined while the bookmarks are not on the page. */
 let cache: Record<string, Entry> | undefined;
 
-function entries() {
-	if (cache) return cache;
+const isFresh = ({ at }: Entry) => Date.now() - at < KEEP;
+
+/** To be done before the icons are shown, so that they are there from the first moment. */
+export async function loadIcons() {
+	let all: Record<string, Entry> = {};
 	try {
-		cache = JSON.parse(localStorage.getItem(CACHE) ?? '{}') as Record<string, Entry>;
+		all = (await stored.get()) ?? {};
 	} catch {
-		cache = {};
+		// Unreadable only means looking again.
 	}
-	return cache;
+	// Offline, an old icon is better than none.
+	cache = Object.fromEntries(
+		Object.entries(all).filter(([, entry]) => isFresh(entry) || !navigator.onLine)
+	);
 }
 
-function save() {
-	try {
-		localStorage.setItem(CACHE, JSON.stringify(entries()));
-	} catch {
+let unsaved: Record<string, Entry> | undefined;
+let writing = false;
+
+// Many icons arrive at once: one write at a time, each with all that is known by then.
+async function save() {
+	unsaved = cache;
+	if (writing) return;
+	writing = true;
+	while (unsaved) {
+		const next = unsaved;
+		unsaved = undefined;
 		// A full or blocked storage only means looking again next time.
+		await stored.set(next).catch(() => {});
 	}
+	writing = false;
 }
 
 const load = (src: string) =>
@@ -117,18 +134,16 @@ async function askSite(url: string): Promise<Icon | undefined> {
 	return best;
 }
 
-const isFresh = ({ icon, at }: Entry) => Date.now() - at < (icon ? KEEP_FOUND : KEEP_MISSING);
-
 async function search(url: string) {
-	const before = entries()[url];
+	const before = cache?.[url];
 	let icon = await askChrome(url);
 	// Asking Chrome costs nothing, but a site that had no icon is left alone for a while.
-	if (!icon && before && !before.icon && isFresh(before)) return undefined;
-	icon ??= (await askSite(url)) ?? before?.icon;
+	if (!icon && before && !before.icon) return undefined;
+	icon ??= await askSite(url);
 	// Being offline says nothing about the site.
-	if (icon || navigator.onLine) {
-		entries()[url] = { icon, at: Date.now() };
-		save();
+	if (cache && (icon || navigator.onLine)) {
+		cache[url] = { icon, at: Date.now() };
+		void save();
 	}
 	return icon;
 }
@@ -137,15 +152,12 @@ const searches = new Map<string, Promise<Icon | undefined>>();
 
 const isWeb = (url: string) => URL.canParse(url) && new URL(url).protocol.startsWith('http');
 
-/** The remembered icon, and whether it is time to look again. */
+/** The remembered icon, and whether to look for one. */
 export function knownIcon(url: string) {
-	const entry = entries()[url];
+	const entry = cache?.[url];
 	if (entry?.icon) void hold(entry.icon.src);
 	// Chrome may have learnt a missing icon since, from a visit to the site.
-	return {
-		icon: entry?.icon,
-		look: !entry || !isFresh(entry) || (!entry.icon && chromeExtension)
-	};
+	return { icon: entry?.icon, look: !entry || (!entry.icon && chromeExtension) };
 }
 
 export function findIcon(url: string): Promise<Icon | undefined> {
@@ -158,6 +170,14 @@ export function findIcon(url: string): Promise<Icon | undefined> {
 /** For a remembered icon that no longer loads. */
 export function forgetIcon(url: string) {
 	searches.delete(url);
-	delete entries()[url];
-	save();
+	if (!cache) return;
+	delete cache[url];
+	void save();
+}
+
+/** Lets go of the images and lookups held in memory. What was found stays in storage. */
+export function releaseIcons() {
+	held.clear();
+	searches.clear();
+	cache = undefined;
 }

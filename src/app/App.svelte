@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { Toaster } from '$lib/components/ui/sonner';
 	import { userConfig } from '@/core/config.svelte';
 	import { settingsPanel } from '@/features/settings/panel.svelte';
-	import SettingsPanel from '@/features/settings/SettingsPanel.svelte';
 	import { applyScheme, preview } from '@/features/theme/scheme.svelte';
 	import { activeScheme } from '@/features/theme/schemes';
 	import { arrange } from '@/features/grid/arrange.svelte';
-	import { setWidgetSettings } from '@/features/grid/context';
+	import { setWidgets } from '@/features/grid/context';
+	import { isEnabled } from '@/features/grid/enabled.svelte';
 	import WidgetGrid from '@/features/grid/WidgetGrid.svelte';
 	import { registry } from '@/widgets/registry';
 	import SettingsButton from './SettingsButton.svelte';
 
-	setWidgetSettings(registry.settings);
+	setWidgets(registry.widgets);
+	const enabled = $derived(registry.widgets.filter((widget) => isEnabled(widget.id)));
 
 	$effect(() => {
 		const { colorScheme, customScheme } = userConfig.value;
@@ -28,7 +28,7 @@
 	]}
 >
 	<main id="container" class="h-full w-full p-(--edge)">
-		<WidgetGrid widgets={registry.widgets} />
+		<WidgetGrid widgets={enabled} />
 	</main>
 	{#if !arrange.active}
 		<SettingsButton />
@@ -36,8 +36,8 @@
 </div>
 
 {#if settingsPanel.open}
-	<SettingsPanel />
+	<!-- Loaded on first use: most new tabs never open it. -->
+	{#await import('@/features/settings/SettingsPanel.svelte') then { default: SettingsPanel }}
+		<SettingsPanel />
+	{/await}
 {/if}
-
-<!-- Raised, so that it does not cover the settings button. -->
-<Toaster position="bottom-center" offset={{ bottom: 72 }} mobileOffset={{ bottom: 72 }} />

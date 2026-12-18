@@ -1,4 +1,4 @@
-import { expect, openSettings, siteIcons, test } from './fixtures';
+import { expect, siteIcons, test, openWidgetSettings } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
@@ -74,11 +74,24 @@ test('changes the shape and size of the icons, and remembers them', async ({ pag
 	const icon = page.locator('.tiles .tile-icon').first();
 	const before = (await icon.boundingBox())!.width;
 
-	await openSettings(page, 'General');
+	await openWidgetSettings(page, 'Bookmarks');
 	await page.getByRole('radio', { name: 'circle' }).click();
 	await page.getByRole('radio', { name: 'large' }).click();
 	await expect(icon).toHaveCSS('border-radius', '50%');
 	await page.reload();
 	await expect(icon).toHaveCSS('border-radius', '50%');
 	expect((await icon.boundingBox())!.width).toBeGreaterThan(before * 1.2);
+});
+
+test('looks for an icon again after a week', async ({ page }) => {
+	const icon = page.getByRole('link', { name: 'google' }).locator('img');
+	await expect(icon).toBeVisible();
+	await page.evaluate(() => {
+		const cache = JSON.parse(localStorage.getItem('siteIcons')!) as Record<string, { at: number }>;
+		for (const entry of Object.values(cache)) entry.at -= 8 * 24 * 60 * 60 * 1000;
+		localStorage.setItem('siteIcons', JSON.stringify(cache));
+	});
+	const again = page.waitForRequest(/www\.google\.com\/apple-touch-icon/);
+	await page.reload();
+	await again;
 });

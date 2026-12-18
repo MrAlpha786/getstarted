@@ -42,10 +42,15 @@ for shadcn-svelte.
 
 To add a color scheme, add an entry to `src/features/theme/schemes.ts`: background, box, text and four accent colors (kept for stored data; not shown at present), once for light and once for dark.
 
-Site icons (`widgets/bookmarks/icons.ts`) come from Chrome's local favicon cache in the Chrome extension, and otherwise from each bookmarked site, never from an online icon service, so that nobody else learns what is bookmarked. Results, including misses, are cached in `localStorage`.
+Site icons (`widgets/bookmarks/icons.ts`) come from Chrome's local favicon cache in the Chrome extension, and otherwise from each bookmarked site, never from an online icon service, so that nobody else learns what is bookmarked. Results, including misses, are kept for a week: in `browser.storage.local` in the extension, and in `localStorage` on the web. A site’s own icon is only kept as its address, because reading its picture would need permission for all sites.
 
 The bookmarks widget keeps them in `cards`, while the page shows them as one grid ordered by each
 bookmark's `position` (`widgets/bookmarks/changes.ts`).
+
+## Memory
+
+A new tab should cost little. Load what is not always on screen with `import()`: widgets, their
+settings, the settings bar and dialogs.
 
 ## Rules that protect users
 

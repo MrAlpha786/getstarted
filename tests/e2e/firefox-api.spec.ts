@@ -1,13 +1,15 @@
-import { expect, openSettings, test } from './fixtures';
+import { expect, test, openWidgetSettings } from './fixtures';
 
 // Runs the Firefox code path in Chromium with a stand-in for the `browser` API.
 test('Firefox: the chosen search engine is saved and used', async ({ page }) => {
 	await page.addInitScript(() => {
 		const read = () => JSON.parse(localStorage.getItem('fake-sync') ?? '{}');
+		const nothing = { get: async () => ({}), set: async () => {} };
 		Object.assign(window, {
 			browser: {
 				runtime: { id: 'test' },
 				storage: {
+					local: nothing,
 					sync: {
 						get: async (key: string) => ({ [key]: read()[key] }),
 						set: async (items: object) =>
@@ -20,7 +22,7 @@ test('Firefox: the chosen search engine is saved and used', async ({ page }) => 
 	});
 	await page.goto('/');
 
-	await openSettings(page, 'General');
+	await openWidgetSettings(page, 'Search');
 	await page.locator('#search-engine').click();
 	await page.getByRole('option', { name: 'DuckDuckGo' }).click();
 	await page.keyboard.press('Escape');

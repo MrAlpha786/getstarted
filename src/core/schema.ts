@@ -29,7 +29,12 @@ export const layoutSchema = z.object({
 });
 
 const widgetEntry = (config: z.ZodType) =>
-	z.object({ layout: layoutSchema.optional().catch(undefined), config });
+	z.object({
+		/** Only stored once switched off. */
+		enabled: z.boolean().optional().catch(undefined),
+		layout: layoutSchema.optional().catch(undefined),
+		config
+	});
 
 /** One entry per widget. Entries of widgets that are not installed are kept as they are. */
 const widgetsSchema = z
@@ -49,7 +54,7 @@ export const userConfigSchema = z.object({
 export type Rect = z.infer<typeof rectSchema>;
 export type Layout = z.infer<typeof layoutSchema>;
 export type Orientation = keyof Layout;
-export type WidgetEntry = { layout?: Layout; config?: unknown };
+export type WidgetEntry = { enabled?: boolean; layout?: Layout; config?: unknown };
 export type ThemeSetting = z.infer<typeof themeSettingSchema>;
 export type Palette = z.infer<typeof paletteSchema>;
 export type Scheme = z.infer<typeof schemeSchema>;

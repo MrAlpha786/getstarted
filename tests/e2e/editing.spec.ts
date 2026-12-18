@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addBookmark, drag, expect, openSettings, test } from './fixtures';
+import { addBookmark, drag, expect, test, openWidgetSettings } from './fixtures';
 
 const icons = (page: Page) => page.locator('a.tile-link');
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
@@ -145,13 +145,13 @@ test('moves and deletes the focused bookmark with the keyboard', async ({ page }
 });
 
 test('changes the name in settings, but not to an empty one', async ({ page }) => {
-	await openSettings(page, 'General');
+	await openWidgetSettings(page, 'Greeting');
 	await page.getByLabel('Your name').fill('Ada');
 	await page.getByLabel('Your name').press('Tab');
 	await page.reload();
 	await expect(page.getByLabel('Theme Toggle')).toHaveText('Ada');
 
-	await openSettings(page, 'General');
+	await openWidgetSettings(page, 'Greeting');
 	await page.getByLabel('Your name').fill('');
 	await page.getByLabel('Your name').press('Tab');
 	await expect(page.getByText('Username is required')).toBeVisible();

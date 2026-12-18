@@ -4,10 +4,13 @@
 
 ### Features
 
-- Bookmarks are one grid of site icons with names, two rows to a page, ending in an Add tile.
+- Bookmarks are one grid of site icons with names, with as many rows to a page as
+  the widget's height holds (two to start with), ending in an Add tile.
   Swipe, use the wheel or the dots to turn pages.
 - Arrange the greeting, search box and bookmarks on a grid of dots (Settings, Arrange widgets):
   move them, resize them by their handles. Wide and tall screens each keep their own layout.
+- Less memory: widgets, the settings bar and the bookmark editor are loaded only when needed.
+- Widgets can be switched off, and their settings are on a page of their own under General.
 - Each widget is one folder with its own code and settings (docs/WIDGETS.md). The settings file
   holds an entry per widget; files from earlier versions still import.
 - Choose the shape of the icons (circle, squircle and others) and their size.

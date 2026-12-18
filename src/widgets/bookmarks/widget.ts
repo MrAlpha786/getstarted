@@ -1,21 +1,26 @@
 import { defineWidget } from '@/features/grid/define';
-import Bookmarks from './Bookmarks.svelte';
-import Settings from './Settings.svelte';
 
 /** Room for two rows of icons and the page dots, in pixels. */
-const ICONS = 190;
+const ICONS = 200;
 
 export default defineWidget({
 	id: 'bookmarks',
 	name: 'Bookmarks',
-	component: Bookmarks,
-	settings: Settings,
-	size: { minW: 4, maxW: 16, minH: 5, maxH: 14 },
+	// The remembered icons come first, so that letters do not flash before them.
+	component: async () => {
+		const [component] = await Promise.all([
+			import('./Bookmarks.svelte'),
+			import('./icons').then((icons) => icons.loadIcons())
+		]);
+		return component;
+	},
+	settings: () => import('./Settings.svelte'),
+	size: { minW: 4, maxW: 16, minH: 3, maxH: 14 },
 	// Short screens have small cells, so the icons need more of them.
 	place: ({ column, cell }) => ({
 		...column,
 		y: 9,
-		h: cell.height > 0 ? Math.min(Math.max(Math.ceil(ICONS / cell.height), 5), 11) : 9
+		h: cell.height > 0 ? Math.min(Math.max(Math.ceil(ICONS / cell.height), 3), 11) : 9
 	}),
 	order: 30
 });

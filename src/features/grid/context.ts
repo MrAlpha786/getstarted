@@ -1,5 +1,5 @@
 import { createContext } from 'svelte';
-import type { SettingsEntry } from './registry';
+import type { RegisteredWidget } from './registry';
 
-/** The registered widgets' settings, handed down so that features need not import the widgets. */
-export const [getWidgetSettings, setWidgetSettings] = createContext<SettingsEntry[]>();
+/** The registered widgets, handed down so that features need not import them. */
+export const [getWidgets, setWidgets] = createContext<RegisteredWidget[]>();

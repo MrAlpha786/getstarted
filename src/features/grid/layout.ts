@@ -96,7 +96,10 @@ export function placeWidgets(
 	const rects: Rects = {};
 	for (const widget of widgets) {
 		const rect = entries?.[widget.id]?.layout?.[orientation];
-		if (rect) rects[widget.id] = fit(widget, rect, orientation);
+		if (!rect) continue;
+		// Another may have been moved here while this one was switched off.
+		const saved = fit(widget, rect, orientation);
+		if (isFree(rects, widget.id, saved)) rects[widget.id] = saved;
 	}
 	for (const widget of widgets) {
 		if (rects[widget.id]) continue;

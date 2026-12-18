@@ -52,6 +52,11 @@ export async function openSettings(page: Page, section = 'Theme') {
 	await animationsFinished(page);
 }
 
+export async function openWidgetSettings(page: Page, name: string) {
+	await openSettings(page, 'General');
+	await page.getByRole('button', { name: `${name} settings` }).click();
+}
+
 export async function addBookmark(page: Page, url: string, name = '') {
 	await page.getByRole('button', { name: 'Add bookmark' }).click();
 	await page.getByLabel('Address').fill(url);

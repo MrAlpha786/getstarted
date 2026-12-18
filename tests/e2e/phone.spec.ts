@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, openSettings, test } from './fixtures';
+import { expect, openSettings, test, openWidgetSettings } from './fixtures';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 640 } });
 
@@ -71,7 +71,7 @@ test('a swipe over the icons turns the page', async ({ page }) => {
 });
 
 test('long names stay inside the screen', async ({ page }) => {
-	await openSettings(page, 'General');
+	await openWidgetSettings(page, 'Greeting');
 	await page.getByLabel('Your name').fill('Bartholomew-Maximilian-Featherstonehaugh');
 	await page.getByLabel('Your name').press('Tab');
 	await page.getByRole('button', { name: 'Close settings' }).tap();
