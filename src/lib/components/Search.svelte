@@ -1,12 +1,11 @@
 <script lang="ts">
 	import type { SearchEngine } from '$lib/types/user-config';
-	import { isFirefox } from '$lib/utils/browser';
+	import { hasBrowserSearch } from '$lib/utils/browser';
 
 	const { searchEngine }: { searchEngine: SearchEngine } = $props();
 
-	// chrome.search exists only inside the installed Chrome extension. Elsewhere (dev server,
-	// hosted site) we open the configured search engine's URL instead.
-	const useBrowserSearch = !isFirefox() && !!window.chrome?.search?.query;
+	// Without the browser's own search we open the configured search engine's URL instead.
+	const useBrowserSearch = hasBrowserSearch();
 
 	let searchValue = $state('');
 	let placeholder = $derived(`Search ${useBrowserSearch ? '' : searchEngine.name}...`);
