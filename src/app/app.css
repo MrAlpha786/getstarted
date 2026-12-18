@@ -38,14 +38,6 @@
 	--base-100: #ffffff;
 	--base-content: #111111;
 	--box: #ffffff;
-	--tab1: #cc241d;
-	--tab2: #98971a;
-	--tab3: #d79921;
-	--tab4: #458488;
-	--on-tab1: #ffffff;
-	--on-tab2: #ffffff;
-	--on-tab3: #ffffff;
-	--on-tab4: #ffffff;
 	--roboto: 'Roboto', sans-serif;
 	--logo: 'Leckerli One';
 
@@ -121,14 +113,6 @@ body,
 	--color-base-content: var(--base-content);
 	--color-box: var(--box);
 	--shadow-box: var(--box-shadow);
-	--color-tab1: var(--tab1);
-	--color-tab2: var(--tab2);
-	--color-tab3: var(--tab3);
-	--color-tab4: var(--tab4);
-	--color-on-tab1: var(--on-tab1);
-	--color-on-tab2: var(--on-tab2);
-	--color-on-tab3: var(--on-tab3);
-	--color-on-tab4: var(--on-tab4);
 	--font-roboto: var(--roboto);
 	--font-logo: var(--logo);
 }
@@ -174,11 +158,12 @@ body,
 
 /*
  * The startpage never scrolls. Sizes follow --page-h, the height the page has to fit in.
- * Rows get shorter on smaller screens; a card with more links than fit scrolls inside.
+ * Icons get smaller on small screens; a category with more than fit scrolls inside the grid.
  */
 .page {
 	--page-h: 100dvh;
-	--row: clamp(1.625rem, calc(var(--page-h) * 0.0625), 2.5rem);
+	--icon-scale: 1;
+	--icon: calc(clamp(1.75rem, calc(var(--page-h) * 0.065), 2.75rem) * var(--icon-scale));
 	@apply h-dvh overflow-hidden;
 }
 
@@ -195,7 +180,7 @@ body,
 	}
 }
 
-/* Open space under the cards, so that they never run to the bottom of the screen. */
+/* Open space under the grid, so that it never runs to the bottom of the screen. */
 .board-area {
 	padding-bottom: clamp(var(--edge), calc(var(--page-h) * 0.1), 2.5rem);
 }
@@ -223,30 +208,135 @@ body,
 	flex-shrink: 0;
 }
 
-.tab {
-	@apply w-1/4 min-w-0 cursor-pointer truncate rounded-lg px-1 text-center;
-	padding-block: clamp(0.25rem, calc(var(--page-h) * 0.012), 0.5rem);
+/* Bookmarks: one grid of site icons, with nothing behind them. */
+.tiles {
+	@apply flex flex-wrap content-start gap-1 overflow-hidden;
 }
 
-.card-title {
-	/* The same height as a card's header in edit mode, so titles do not move. */
-	@apply short:h-8 short:leading-8 h-10 shrink-0 truncate px-2 text-center text-xl leading-10;
+/* A sideways swipe turns the page, so the browser must not take it. */
+.pager {
+	touch-action: pan-y;
 }
 
-.content {
-	@apply min-h-0 w-full;
-	container-type: size;
-	/* Sized for the longest card (--rows), so that every card is the same height, up to 7 rows. */
-	flex: 0 1 calc(min(var(--rows), 7) * var(--row));
+.tile {
+	@apply short:py-0.5 short:px-1 flex flex-col items-center justify-center rounded-xl p-2;
+	width: calc((100% - (var(--per-row) - 1) * 0.25rem) / var(--per-row) - 0.1px);
 }
 
-.links {
-	@apply flex flex-col overflow-auto;
-	/* A whole number of rows, so that no link is cut in half. */
-	height: round(down, 100cqh, var(--row));
+/* Holding an icon picks it up, rather than selecting text or opening the browser's menu. */
+.tile {
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-touch-callout: none;
 }
 
-.bookmark {
-	@apply block shrink-0 content-center truncate rounded-lg px-2 text-center leading-5;
-	height: var(--row);
+.tile-lifted .tile-link {
+	scale: 1.12;
+	cursor: grabbing;
+}
+
+/* Shown while dragging: letting go at the bottom deletes. Red closes in once the icon is there. */
+.delete-overlay {
+	@apply text-muted-foreground pointer-events-none fixed inset-0 z-50 flex items-end justify-center pb-10;
+	transition:
+		box-shadow 0.2s,
+		color 0.2s;
+	box-shadow: inset 0 0 0 0 transparent;
+}
+
+.delete-cross {
+	@apply bg-box shadow-box grid size-10 place-items-center rounded-full;
+}
+
+.delete-overlay[data-over='true'] {
+	@apply text-destructive;
+	box-shadow:
+		inset 0 0 6rem rgb(220 38 38 / 35%),
+		inset 0 calc(-1 * var(--delete-area)) 5rem -2rem rgb(220 38 38 / 40%);
+}
+
+.delete-overlay[data-over='true'] .delete-cross {
+	@apply bg-destructive scale-110 text-white;
+}
+
+.tile-link {
+	@apply short:gap-1 flex w-full flex-col items-center gap-2 rounded-lg;
+}
+
+/* The samples in the settings, which sit outside the page. */
+.shape-sample {
+	--icon: 1.75rem;
+}
+
+.page[data-icon-size='small'] {
+	--icon-scale: 0.8;
+}
+
+.page[data-icon-size='large'] {
+	--icon-scale: 1.3;
+}
+
+.tile-icon {
+	@apply grid shrink-0 place-items-center overflow-hidden rounded-lg;
+	width: var(--icon);
+	height: var(--icon);
+}
+
+.tile-icon img {
+	@apply size-full object-contain;
+}
+
+.tile-icon[data-kind='letter'] {
+	@apply bg-muted font-semibold uppercase;
+}
+
+/*
+ * Android-style shapes. An icon drawn to fill its square is cut to the shape; a bare mark sits
+ * in the middle of a white one, so it also stays crisp when the site only has a small icon.
+ */
+[data-icon-shape]:not([data-icon-shape='none']) .tile-icon[data-kind='full'] img {
+	@apply bg-white object-cover;
+}
+
+[data-icon-shape]:not([data-icon-shape='none']) .tile-icon[data-kind='mark'] {
+	@apply shadow-box bg-white;
+}
+
+[data-icon-shape]:not([data-icon-shape='none']) .tile-icon[data-kind='mark'] img {
+	@apply size-[64%];
+}
+
+[data-icon-shape='circle'] .tile-icon {
+	border-radius: 50%;
+}
+
+[data-icon-shape='squircle'] .tile-icon {
+	border-radius: 0;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 0C10 0 0 10 0 50s10 50 50 50 50-10 50-50S90 0 50 0z'/%3E%3C/svg%3E")
+		center / 100% 100%;
+}
+
+[data-icon-shape='rounded'] .tile-icon {
+	border-radius: 25%;
+}
+
+[data-icon-shape='square'] .tile-icon {
+	border-radius: 6%;
+}
+
+[data-icon-shape='teardrop'] .tile-icon {
+	border-radius: 50% 50% 12% 50%;
+}
+
+.tile-label {
+	@apply w-full truncate text-center text-sm;
+}
+
+/* A faint light edge, so that black icons do not disappear into a dark background. */
+[data-theme='dark'] [data-icon-shape='none'] .tile-icon img {
+	filter: drop-shadow(0 0 1px rgb(255 255 255 / 75%)) drop-shadow(0 0 1px rgb(255 255 255 / 50%));
+}
+
+a.tile-link {
+	@apply hover:opacity-80;
 }

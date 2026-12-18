@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import defaultConfig from '@/core/defaults';
-import { migrate, needsMigration } from '@/core/migrations';
+import { latestMigrationId, upgradeConfig } from '@/core/migrations';
 import { schemeSchema, userConfigSchema } from '@/core/schema';
 import { getSearchEngine, searchEngines } from '@/features/search/engines';
 import { parseSettings, serializeSettings } from '@/features/settings/transfer';
-import { activeScheme, schemeCss, schemes, textOn } from '@/features/theme/schemes';
-import { firstInvalidCard, validateSettings } from '@/features/settings/validation';
+import { activeScheme, schemeCss, schemes } from '@/features/theme/schemes';
+import { validateSettings } from '@/features/settings/validation';
 import saved from '../fixtures/settings-v0.3.0.json' with { type: 'json' };
 import pkg from '../../package.json' with { type: 'json' };
 
@@ -30,7 +30,6 @@ describe('settings validation', () => {
 			searchEngine: expect.any(String),
 			'cards.1.bookmarks.0.url': 'Must be a valid URL'
 		});
-		expect(firstInvalidCard(errors)).toBe(1);
 		expect(validateSettings(copy())).toEqual({});
 	});
 });
@@ -42,36 +41,93 @@ describe('search engines', () => {
 	});
 });
 
-describe('migration and import', () => {
+describe('settings from every earlier version', () => {
+	// The first releases stored neither of these.
+	const v02 = { ...saved, version: undefined, migrationId: undefined };
+	const formats = {
+		'v0.0 to v0.2, without any version': v02,
+		'the v0.3.0 export': { version: '0.3.0', config: v02 },
+		'a later 0.3 export': { version: '0.3.0', config: saved },
+		'the overhaul branch': { ...v02, schemaVersion: 1 }
+	};
+
 	it('takes the app version from package.json', () => {
 		expect(defaultConfig.version).toBe(pkg.version);
 	});
 
-	it('migrates old settings without losing user data', () => {
-		const old = { ...copy(), migrationId: 0, userName: 'Ada' };
-		expect(needsMigration(old)).toBe(true);
-		const migrated = migrate(old, pkg.version);
-		expect(migrated.userName).toBe('Ada');
-		expect(migrated.migrationId).toBe(defaultConfig.migrationId);
-		expect(needsMigration(migrated)).toBe(false);
+	it.each(Object.entries(formats))('keeps everything from %s', (_, file) => {
+		const result = parseSettings(JSON.stringify(file), pkg.version);
+		expect(result).toMatchObject({
+			ok: true,
+			dropped: 0,
+			config: {
+				userName: saved.userName,
+				searchEngine: saved.searchEngine,
+				cards: saved.cards,
+				colorScheme: 'gruvbox',
+				migrationId: latestMigrationId
+			}
+		});
 	});
 
-	it('leaves settings from a newer version alone', () => {
-		expect(needsMigration({ ...copy(), migrationId: 99999999 })).toBe(false);
+	it('still reads them after the app reaches a new major version', () => {
+		const file = JSON.stringify({ version: '0.3.0', config: v02 });
+		expect(parseSettings(file, '2.0.0').ok).toBe(true);
 	});
 
-	it('imports an export, a v0.3.0 file and a bare settings object', () => {
+	it('repairs what it can instead of rejecting the file', () => {
+		const damaged = {
+			searchEngine: 'Bing',
+			theme: 'blue',
+			cards: [
+				{
+					bookmarks: [
+						{ id: 1, url: 'google.com' },
+						{ id: 1, label: 'same id', url: 'https://example.com' },
+						{ id: '7', label: 'text id', url: 'about:blank' },
+						{ label: 'no address', url: '' },
+						'junk'
+					]
+				},
+				{ id: 0, name: 'Empty' }
+			]
+		};
+		const result = upgradeConfig(damaged, pkg.version)!;
+		expect(result.dropped).toBe(2);
+		expect(result.config).toMatchObject({
+			userName: 'User',
+			searchEngine: 'bing',
+			theme: 'system',
+			cards: [
+				{
+					name: 'Card 1',
+					bookmarks: [
+						{ id: 1, label: 'google', url: 'https://google.com' },
+						{ id: 8, label: 'same id', url: 'https://example.com' },
+						{ id: 7, label: 'text id', url: 'about:blank' }
+					]
+				},
+				{ name: 'Empty', bookmarks: [] }
+			]
+		});
+		expect(new Set(result.config.cards.map((c) => c.id)).size).toBe(2);
+	});
+
+	it('changes nothing the second time', () => {
+		const once = upgradeConfig(v02, pkg.version)!;
+		expect(once.outdated).toBe(true);
+		expect(upgradeConfig(once.config, pkg.version)).toEqual({ ...once, outdated: false });
+	});
+
+	it('imports its own export unchanged', () => {
 		const exported = parseSettings(serializeSettings(copy(), pkg.version), pkg.version);
-		expect(exported).toEqual({ ok: true, config: copy() });
-		const old = parseSettings(JSON.stringify({ version: '0.3.0', config: saved }), pkg.version);
-		expect(old).toMatchObject({ ok: true, config: { userName: 'Returning User' } });
-		expect(parseSettings(JSON.stringify(saved), pkg.version).ok).toBe(true);
+		expect(exported).toEqual({ ok: true, config: copy(), dropped: 0 });
 	});
 
 	it.each([
 		['text that is not JSON', 'nonsense'],
-		['settings with missing fields', '{"config":{"userName":"x"}}'],
-		['another major version', JSON.stringify({ version: '99.0.0', config: saved })]
+		['something without bookmark cards', '{"config":{"userName":"x"}}'],
+		['a newer major version', JSON.stringify({ version: '99.0.0', config: saved })]
 	])('rejects %s', (_, text) => {
 		expect(parseSettings(text, pkg.version).ok).toBe(false);
 	});
@@ -93,16 +149,11 @@ describe('color schemes', () => {
 		expect(schemeCss(custom)).toContain(`--box:${custom.light.box}`);
 	});
 
-	it('picks readable text for an accent', () => {
-		expect(textOn('#d79921')).toBe('#ffffff');
-		expect(textOn('#ffd866')).toBe('#111111');
-	});
-
 	it('keeps a custom scheme through export and import, and rejects bad colors', () => {
 		const { light, dark } = schemes[2]!;
 		const config = { ...copy(), colorScheme: 'custom', customScheme: { light, dark } };
 		const result = parseSettings(serializeSettings(config, pkg.version), pkg.version);
-		expect(result).toEqual({ ok: true, config });
+		expect(result).toEqual({ ok: true, config, dropped: 0 });
 
 		config.customScheme = { light: { ...light, box: 'red;}body{display:none' }, dark };
 		expect(parseSettings(serializeSettings(config, pkg.version), pkg.version).ok).toBe(false);

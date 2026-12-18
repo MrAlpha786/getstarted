@@ -4,21 +4,28 @@
 
 ### Features
 
-- Edit mode: add, edit, delete and drag bookmarks on the page itself, also between cards.
-- Drag a bookmark out of the lists to delete it.
-- One menu button for edit mode and settings.
-- Rename and reorder cards, and change your name in place. Done saves, Cancel undoes.
+- Bookmarks are one grid of site icons with names, two rows to a page, ending in an Add tile.
+  Swipe, use the wheel or the dots to turn pages.
+- Choose the shape of the icons (circle, squircle and others) and their size.
+- The Chrome extension takes icons from Chrome's own icon cache (new "favicon" permission), and
+  remembers what it found.
+- No edit mode: hold an icon and drag it to a new place, or to the bottom of the screen to delete
+  it. Deleting can be undone from the message that follows.
+- A pencil appears on an icon on hover; on touch screens, hold the icon and let go.
+- Move bookmarks with the keyboard: Shift and the arrow keys.
+- Your name is changed in Settings.
+- The cog opens settings; on phones it is in the bottom corner.
 - New settings bar beside the page: theme, search engine, backup and About. Changes are visible as you make them.
 - Theme is System, Light or Dark plus the color scheme, in one place.
 - 12 color schemes, each with light and dark colors, and a custom scheme where you pick every color.
 - White boxes with soft shadows instead of grey ones.
-- Reordering bookmarks with the keyboard works.
 
 ### Fixes
 
 - Search uses the browser's default search engine again in recent Chrome versions.
 - Search works on the web version.
-- Imported settings files are checked before they replace your settings.
+- Settings and exported files from every earlier version still load, also after a new major version.
+- Imported settings files are repaired where possible before they replace your settings.
 
 ### Changes
 

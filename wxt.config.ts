@@ -34,7 +34,7 @@ export default defineConfig({
 			512: 'icon/android-chrome-512x512.png'
 		},
 		action: { default_title: 'GetStarted' },
-		permissions: browser === 'chrome' ? ['storage', 'search'] : ['storage'],
+		permissions: browser === 'chrome' ? ['storage', 'search', 'favicon'] : ['storage'],
 		...(browser === 'firefox' && {
 			// The add-on id must never change, or updates and synced settings are lost.
 			browser_specific_settings: { gecko: { id: 'getstarted@mfaizan.com' } },

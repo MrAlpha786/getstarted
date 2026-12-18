@@ -1,6 +1,6 @@
 import type { Palette, Scheme } from '@/core/schema';
 
-/** background, box, text, then one accent per bookmark card. */
+/** background, box, text, then four accents: stored with custom schemes, though not shown now. */
 const palette = (colors: string): Palette => {
 	const [background, box, text, a, b, c, d] = colors.split(' ').map((hex) => `#${hex}`);
 	return { background: background!, box: box!, text: text!, accents: [a!, b!, c!, d!] };
@@ -61,22 +61,8 @@ export function activeScheme(colorScheme: string, custom?: Scheme): Scheme {
 	return schemes.find((s) => s.id === colorScheme) ?? schemes[0]!;
 }
 
-/** Text colour to put on an accent: dark on pale colours, white otherwise. */
-export function textOn(hex: string) {
-	const [r, g, b] = [1, 3, 5].map((i) => {
-		const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-	});
-	return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.45 ? '#111111' : '#ffffff';
-}
-
-const variables = ({ background, box, text, accents }: Palette) =>
-	[
-		`--base-100:${background}`,
-		`--box:${box}`,
-		`--base-content:${text}`,
-		...accents.flatMap((hex, i) => [`--tab${i + 1}:${hex}`, `--on-tab${i + 1}:${textOn(hex)}`])
-	].join(';');
+const variables = ({ background, box, text }: Palette) =>
+	[`--base-100:${background}`, `--box:${box}`, `--base-content:${text}`].join(';');
 
 export const schemeCss = ({ light, dark }: Scheme) =>
 	`:root{${variables(light)}}:root[data-theme='dark']{${variables(dark)}}`;

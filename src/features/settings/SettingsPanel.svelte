@@ -4,7 +4,8 @@
 	import Palette from '@lucide/svelte/icons/palette';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import X from '@lucide/svelte/icons/x';
-	import { Tabs } from 'bits-ui';
+	import { Button } from '$lib/components/ui/button';
+	import * as Tabs from '$lib/components/ui/tabs';
 	import ThemeSection from '@/features/theme/ThemeSection.svelte';
 	import AboutPanel from './AboutPanel.svelte';
 	import BackupSection from './BackupSection.svelte';
@@ -36,22 +37,27 @@
 >
 	<header class="short:pt-2 flex shrink-0 items-center justify-between px-4 pt-4 pb-2">
 		<h2 class="text-lg font-semibold">Settings</h2>
-		<button
-			class="text-muted-foreground hover:text-foreground hover:bg-muted -my-2 -mr-2 cursor-pointer rounded-md p-2"
+		<Button
+			variant="ghost"
+			size="icon"
+			class="text-muted-foreground -my-2 -mr-2 cursor-pointer"
 			aria-label="Close settings"
 			onclick={close}
-			{@attach (node) => node.focus()}
+			{@attach (node: HTMLElement) => node.focus()}
 		>
 			<X class="size-4" />
-		</button>
+		</Button>
 	</header>
 
-	<Tabs.Root bind:value={settingsPanel.section} class="flex min-h-0 flex-1 flex-col">
-		<Tabs.List class="mx-4 grid shrink-0 grid-cols-4 border-b">
+	<Tabs.Root bind:value={settingsPanel.section} class="flex min-h-0 flex-1 flex-col gap-0">
+		<Tabs.List
+			variant="line"
+			class="mx-4 grid h-auto! w-auto shrink-0 grid-cols-4 gap-0 border-b p-0"
+		>
 			{#each sections as section (section.id)}
 				<Tabs.Trigger
 					value={section.id}
-					class="text-muted-foreground hover:text-foreground data-[state=active]:border-foreground data-[state=active]:text-foreground short:py-1 short:gap-0.5 -mb-px grid cursor-pointer justify-items-center gap-1 border-b-2 border-transparent py-2 text-xs font-medium"
+					class="short:py-1 short:gap-0.5 h-auto! cursor-pointer flex-col gap-1 py-2 text-xs after:bottom-0!"
 				>
 					<section.icon class="size-4" />
 					{section.title}

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, openSettings, test } from './fixtures';
 
-const box = (page: Page) => page.getByRole('region', { name: 'General' });
+const box = (page: Page) => page.getByRole('search');
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
@@ -47,7 +47,7 @@ for (const [device, width] of [
 		const panel = (await page.getByRole('complementary', { name: 'Settings' }).boundingBox())!;
 		const search = (await page.getByRole('search').boundingBox())!;
 		if (device === 'desktop') {
-			const last = (await page.getByRole('region', { name: 'Social' }).boundingBox())!;
+			const last = (await page.locator('.pager').boundingBox())!;
 			expect(last.x + last.width).toBeLessThan(panel.x);
 		} else {
 			expect(search.y + search.height).toBeLessThan(panel.y);

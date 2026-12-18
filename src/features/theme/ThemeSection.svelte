@@ -3,6 +3,7 @@
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
 	import { RadioGroup } from 'bits-ui';
+	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import * as Select from '$lib/components/ui/select';
 	import { userConfig } from '@/core/config.svelte';
 	import type { Palette, Scheme, ThemeSetting } from '@/core/schema';
@@ -31,12 +32,7 @@
 	const fields = $derived([
 		{ label: 'Background', get: (p: Palette) => p.background, set: 'background' as const },
 		{ label: 'Boxes', get: (p: Palette) => p.box, set: 'box' as const },
-		{ label: 'Text', get: (p: Palette) => p.text, set: 'text' as const },
-		...userConfig.value.cards.slice(0, 4).map((card, i) => ({
-			label: card.name,
-			get: (p: Palette) => p.accents[i]!,
-			set: i
-		}))
+		{ label: 'Text', get: (p: Palette) => p.text, set: 'text' as const }
 	]);
 
 	const copy = (scheme: Scheme) =>
@@ -55,10 +51,9 @@
 		);
 	}
 
-	function withColor(field: 'background' | 'box' | 'text' | number, value: string) {
+	function withColor(field: 'background' | 'box' | 'text', value: string) {
 		const next = copy(custom);
-		if (typeof field === 'number') next[mode].accents[field] = value;
-		else next[mode][field] = value;
+		next[mode][field] = value;
 		return next;
 	}
 
@@ -71,22 +66,20 @@
 </script>
 
 <div class="grid gap-4">
-	<RadioGroup.Root
-		bind:value={() => theme.setting, (value) => theme.set(value as ThemeSetting)}
-		orientation="horizontal"
+	<ToggleGroup.Root
+		type="single"
+		variant="outline"
+		bind:value={() => theme.setting, (value) => value && theme.set(value as ThemeSetting)}
 		aria-label="Mode"
-		class="bg-muted grid grid-cols-3 gap-1 rounded-xl p-1"
+		class="grid w-full grid-cols-3"
 	>
 		{#each modes as option (option.value)}
-			<RadioGroup.Item
-				value={option.value}
-				class="text-muted-foreground data-[state=checked]:bg-box data-[state=checked]:text-foreground data-[state=checked]:shadow-box flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-sm font-medium"
-			>
+			<ToggleGroup.Item value={option.value}>
 				<option.icon class="size-4" />
 				{option.label}
-			</RadioGroup.Item>
+			</ToggleGroup.Item>
 		{/each}
-	</RadioGroup.Root>
+	</ToggleGroup.Root>
 
 	<p class="text-muted-foreground text-sm" aria-live="polite">
 		{mode === 'light' ? 'Light' : 'Dark'} colors{theme.setting === 'system'
@@ -110,9 +103,7 @@
 						class="shadow-box flex h-9 items-center justify-center gap-1 rounded-lg"
 						style:background={colors.box}
 					>
-						{#each colors.accents as accent, i (i)}
-							<span class="size-2.5 rounded-full" style:background={accent}></span>
-						{/each}
+						<span class="text-sm font-semibold" style:color={colors.text}>Aa</span>
 					</span>
 				</span>
 				<span class="text-muted-foreground group-data-[state=checked]:text-foreground">

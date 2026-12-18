@@ -6,19 +6,12 @@ test.beforeEach(async ({ page }) => {
 	await page.goto('/');
 });
 
-test('shows the greeting, search box and all four bookmark groups', async ({ page }) => {
+test('shows the greeting, search box and all the bookmarks', async ({ page }) => {
 	await expect(page.getByLabel('Theme Toggle')).toHaveText('Faizan');
 	await expect(page.locator('#search-bar-input')).toBeFocused();
 	for (const name of ['google', 'github', 'notion', 'youtube']) {
-		await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+		await expect(page.getByRole('link', { name, exact: true })).toBeAttached();
 	}
-});
-
-test('switches bookmark groups on a phone-sized screen', async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 800 });
-	await expect(page.getByRole('link', { name: 'github' })).toBeHidden();
-	await page.getByRole('button', { name: 'Tech', exact: true }).click();
-	await expect(page.getByRole('link', { name: 'github' })).toBeVisible();
 });
 
 test('toggles the theme and remembers it', async ({ page }) => {
@@ -90,4 +83,26 @@ test('rejects a broken settings file and keeps the current settings', async ({ p
 	});
 	await expect(page.getByRole('status')).toHaveText('Invalid settings file.');
 	await expect(page.locator('h1 button')).toHaveText('Faizan');
+});
+
+test('opens settings stored by the first releases, and imports their files', async ({ page }) => {
+	// The first releases stored neither `version` nor `migrationId`.
+	const old = { ...structuredClone(saved), version: undefined, migrationId: undefined };
+	// Two bookmarks with one id used to be enough to break the page.
+	old.cards[0]!.bookmarks[1]!.id = old.cards[0]!.bookmarks[0]!.id;
+	await page.evaluate((config) => localStorage.setItem('userConfig', JSON.stringify(config)), old);
+	await page.reload();
+	await expect(page.getByLabel('Theme Toggle')).toHaveText('Returning User');
+	await expect(page.getByRole('link', { name: 'drive', exact: true })).toBeVisible();
+
+	await openSettings(page, 'Backup');
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'old.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(
+			JSON.stringify({ userName: 'Ada', cards: [{ bookmarks: [{ url: 'svelte.dev' }, {}] }] })
+		)
+	});
+	await expect(page.getByRole('status')).toContainText('Skipped 1 bookmark');
+	await expect(page.getByRole('link', { name: 'svelte' })).toBeVisible();
 });

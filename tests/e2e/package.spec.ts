@@ -6,7 +6,7 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 
 // Store identity and permissions. A change here needs a deliberate decision.
 const targets = [
-	{ browser: 'chrome', permissions: ['storage', 'search'] },
+	{ browser: 'chrome', permissions: ['storage', 'search', 'favicon'] },
 	{ browser: 'firefox', permissions: ['storage'] },
 	{ browser: 'safari', permissions: ['storage'] }
 ];

@@ -1,7 +1,7 @@
 /* eslint-disable no-empty-pattern -- Playwright requires a destructured first argument. */
 import path from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
-import { finishEditing, openSettings, startEditing, watchErrors } from './fixtures';
+import { answerIcon, openSettings, siteIcons, watchErrors } from './fixtures';
 import saved from '../fixtures/settings-v0.3.0.json' with { type: 'json' };
 
 test('the Chrome extension keeps v0.3.0 data and uses the browser search', async ({}, testInfo) => {
@@ -11,6 +11,7 @@ test('the Chrome extension keeps v0.3.0 data and uses the browser search', async
 		args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]
 	});
 	try {
+		await context.route(siteIcons, answerIcon);
 		const page = await context.newPage();
 		const errors: string[] = [];
 		watchErrors(page, errors);
@@ -33,13 +34,38 @@ test('the Chrome extension keeps v0.3.0 data and uses the browser search', async
 		await page.locator('#search-bar-input').press('Enter');
 		await expect(page).toHaveTitle('{"text":"hello"}');
 
+		// Icons: Chrome's own cache for a visited page, the site itself for one it does not know.
+		await expect(page.getByRole('link', { name: 'my own link' }).locator('img')).toHaveAttribute(
+			'src',
+			/^https?:/
+		);
+		const visited = await context.newPage();
+		await visited.goto('http://localhost:4173/');
+		await visited.waitForLoadState('networkidle');
+		await visited.close();
+		const [first, ...rest] = saved.cards;
+		const local = { id: 'local', label: 'visited', url: 'http://localhost:4173/' };
+		await page.evaluate((userConfig) => chrome.storage.sync.set({ userConfig }), {
+			...saved,
+			cards: [{ ...first!, bookmarks: [local, ...first!.bookmarks] }, ...rest]
+		});
+		await expect(async () => {
+			await page.reload();
+			await expect(page.getByRole('link', { name: 'visited' }).locator('img')).toHaveAttribute(
+				'src',
+				/^data:image\/png/,
+				{ timeout: 1000 }
+			);
+		}).toPass();
+
 		await openSettings(page);
 		await expect(page.locator('#search-engine')).toHaveCount(0);
 		await page.keyboard.press('Escape');
 
-		await startEditing(page);
+		await openSettings(page, 'General');
 		await page.getByLabel('Your name').fill('Ada');
-		await finishEditing(page);
+		await page.getByLabel('Your name').press('Tab');
+		await expect(page.getByLabel('Theme Toggle')).toHaveText('Ada');
 		const stored = await page.evaluate(() => chrome.storage.sync.get('userConfig'));
 		expect(stored.userConfig).toMatchObject({ userName: 'Ada', migrationId: saved.migrationId });
 

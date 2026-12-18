@@ -34,7 +34,10 @@
 		}
 		try {
 			await userConfig.save(result.config);
-			status = { ok: true, message: `Settings imported from ${file.name}.` };
+			const skipped = result.dropped
+				? ` Skipped ${result.dropped} bookmark(s) without a usable address.`
+				: '';
+			status = { ok: true, message: `Settings imported from ${file.name}.${skipped}` };
 		} catch (error) {
 			status = { ok: false, message: `Could not save: ${(error as Error).message}` };
 		}
