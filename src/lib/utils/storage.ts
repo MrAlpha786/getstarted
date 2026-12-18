@@ -47,7 +47,10 @@ export function getStorageAPI<T>(storageKey: string): StorageAPI<T> {
 				chrome.storage.onChanged.addListener((changes, areaName) => {
 					if (areaName === 'sync' && changes[storageKey]) {
 						const change = changes[storageKey];
-						callback(change.newValue ?? null, change.oldValue ?? null);
+						callback(
+							(change.newValue as T | undefined) ?? null,
+							(change.oldValue as T | undefined) ?? null
+						);
 					}
 				});
 			}
