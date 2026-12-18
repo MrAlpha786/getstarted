@@ -18,7 +18,7 @@
 
 <form
 	role="search"
-	class="bg-base-200 focus-within:border-ring my-8 flex w-full flex-row items-center justify-between gap-4 rounded-xl border border-transparent p-3"
+	class="bg-box shadow-box topbar flex w-full flex-row items-center justify-between gap-4 rounded-xl px-4"
 	onsubmit={submit}
 >
 	<!-- svelte-ignore a11y_autofocus -->
@@ -38,13 +38,13 @@
 
 	{#if !isEmpty}
 		<button type="button" onclick={() => (query = '')} aria-label="Clear Input">
-			<X class="h-4 w-4 text-gray-400 hover:text-current" />
+			<X class="text-muted-foreground hover:text-foreground h-4 w-4" />
 		</button>
 	{/if}
 
 	<button
 		type="submit"
-		class="text-gray-400 hover:text-current disabled:hover:text-gray-400"
+		class="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground"
 		disabled={isEmpty}
 		aria-label="Search"
 	>

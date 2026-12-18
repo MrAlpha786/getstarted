@@ -18,6 +18,17 @@ export const cardSchema = z.object({
 
 export const themeSettingSchema = z.enum(['light', 'dark', 'system']);
 
+const color = z.string().regex(/^#[0-9a-f]{6}$/i, 'Must be a colour like #1a2b3c');
+
+export const paletteSchema = z.object({
+	background: color,
+	box: color,
+	text: color,
+	accents: z.tuple([color, color, color, color])
+});
+
+export const schemeSchema = z.object({ light: paletteSchema, dark: paletteSchema });
+
 export const userConfigSchema = z.object({
 	version: z.string().default(''),
 	migrationId: z.number().default(0),
@@ -27,10 +38,14 @@ export const userConfigSchema = z.object({
 		.array(z.object({ id: z.string(), name: z.string(), url: z.string() }))
 		.optional(),
 	theme: themeSettingSchema.default('system'),
+	colorScheme: z.string().default('gruvbox'),
+	customScheme: schemeSchema.optional(),
 	cards: z.array(cardSchema)
 });
 
 export type Bookmark = z.infer<typeof bookmarkSchema>;
 export type Card = z.infer<typeof cardSchema>;
 export type ThemeSetting = z.infer<typeof themeSettingSchema>;
+export type Palette = z.infer<typeof paletteSchema>;
+export type Scheme = z.infer<typeof schemeSchema>;
 export type UserConfig = z.infer<typeof userConfigSchema>;

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import defaultConfig from '@/core/defaults';
 import { migrate, needsMigration } from '@/core/migrations';
-import { userConfigSchema } from '@/core/schema';
+import { schemeSchema, userConfigSchema } from '@/core/schema';
 import { getSearchEngine, searchEngines } from '@/features/search/engines';
 import { parseSettings, serializeSettings } from '@/features/settings/transfer';
+import { activeScheme, schemeCss, schemes, textOn } from '@/features/theme/schemes';
 import { firstInvalidCard, validateSettings } from '@/features/settings/validation';
 import saved from '../fixtures/settings-v0.3.0.json' with { type: 'json' };
 import pkg from '../../package.json' with { type: 'json' };
@@ -73,5 +74,37 @@ describe('migration and import', () => {
 		['another major version', JSON.stringify({ version: '99.0.0', config: saved })]
 	])('rejects %s', (_, text) => {
 		expect(parseSettings(text, pkg.version).ok).toBe(false);
+	});
+});
+
+describe('color schemes', () => {
+	it('has at least ten valid built-in schemes, Gruvbox first', () => {
+		expect(schemes.length).toBeGreaterThanOrEqual(10);
+		expect(new Set(schemes.map((s) => s.id)).size).toBe(schemes.length);
+		for (const scheme of schemes) expect(schemeSchema.safeParse(scheme).success).toBe(true);
+		expect(schemes[0]?.id).toBe(defaultConfig.colorScheme);
+	});
+
+	it('uses the custom scheme when chosen, and falls back to the default', () => {
+		const custom = structuredClone(schemes[2]!);
+		expect(activeScheme('custom', custom)).toBe(custom);
+		expect(activeScheme('custom')).toBe(schemes[0]);
+		expect(activeScheme('no-such-scheme')).toBe(schemes[0]);
+		expect(schemeCss(custom)).toContain(`--box:${custom.light.box}`);
+	});
+
+	it('picks readable text for an accent', () => {
+		expect(textOn('#d79921')).toBe('#ffffff');
+		expect(textOn('#ffd866')).toBe('#111111');
+	});
+
+	it('keeps a custom scheme through export and import, and rejects bad colors', () => {
+		const { light, dark } = schemes[2]!;
+		const config = { ...copy(), colorScheme: 'custom', customScheme: { light, dark } };
+		const result = parseSettings(serializeSettings(config, pkg.version), pkg.version);
+		expect(result).toEqual({ ok: true, config });
+
+		config.customScheme = { light: { ...light, box: 'red;}body{display:none' }, dark };
+		expect(parseSettings(serializeSettings(config, pkg.version), pkg.version).ok).toBe(false);
 	});
 });

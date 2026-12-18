@@ -7,6 +7,7 @@ const defaultConfig: UserConfig = {
 	userName: 'Faizan',
 	searchEngine: 'google',
 	theme: 'system',
+	colorScheme: 'gruvbox',
 	cards: [
 		{
 			id: 0,

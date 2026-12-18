@@ -7,6 +7,14 @@
 /* Scan all of src/ for class names, whichever folder the build starts from. */
 @source '../';
 
+/* Phones held sideways. */
+@custom-variant short (@media (max-height: 500px));
+/* Settings sit beside the page on wide screens and on phones held sideways. */
+@custom-variant side {
+	@media (min-width: 64rem), (max-height: 500px) and (orientation: landscape) {
+		@slot;
+	}
+}
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @font-face {
@@ -26,48 +34,46 @@
 }
 
 :root {
+	/* The colour scheme. These are Gruvbox; see features/theme/schemes.ts for the others. */
 	--base-100: #ffffff;
 	--base-content: #111111;
-	--base-200: #f1f1f1;
+	--box: #ffffff;
 	--tab1: #cc241d;
 	--tab2: #98971a;
 	--tab3: #d79921;
 	--tab4: #458488;
+	--on-tab1: #ffffff;
+	--on-tab2: #ffffff;
+	--on-tab3: #ffffff;
+	--on-tab4: #ffffff;
 	--roboto: 'Roboto', sans-serif;
 	--logo: 'Leckerli One';
 
+	/* A hairline and a soft shadow stand in for borders. */
+	--box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--base-content) 6%, transparent), 0 1px 3px rgb(0 0 0 / 7%),
+		0 6px 16px rgb(0 0 0 / 6%);
+
+	/* shadcn-svelte's colours follow the scheme. */
 	--radius: 0.625rem;
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.205 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
+	--background: var(--box);
+	--foreground: var(--base-content);
+	--card: var(--box);
+	--card-foreground: var(--base-content);
+	--popover: var(--box);
+	--popover-foreground: var(--base-content);
+	--primary: var(--base-content);
+	--primary-foreground: var(--box);
+	--muted: color-mix(in srgb, var(--base-content) 6%, var(--box));
+	--secondary: var(--muted);
+	--secondary-foreground: var(--base-content);
+	--muted-foreground: color-mix(in srgb, var(--base-content) 62%, var(--box));
+	--accent: var(--muted);
+	--accent-foreground: var(--base-content);
 	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
-	--chart-1: oklch(0.646 0.222 41.116);
-	--chart-2: oklch(0.6 0.118 184.704);
-	--chart-3: oklch(0.398 0.07 227.392);
-	--chart-4: oklch(0.828 0.189 84.429);
-	--chart-5: oklch(0.769 0.188 70.08);
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.145 0 0);
-	--sidebar-primary: oklch(0.205 0 0);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.97 0 0);
-	--sidebar-accent-foreground: oklch(0.205 0 0);
-	--sidebar-border: oklch(0.922 0 0);
-	--sidebar-ring: oklch(0.708 0 0);
+	--border: color-mix(in srgb, var(--base-content) 11%, var(--box));
+	--input: var(--border);
+	--ring: color-mix(in srgb, var(--base-content) 40%, var(--box));
 }
 
 :root,
@@ -77,41 +83,14 @@ body,
 }
 
 [data-theme='dark'] {
-	--base-100: #111;
-	--base-content: #fff;
-	--base-200: #282828;
-
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.922 0 0);
-	--primary-foreground: oklch(0.205 0 0);
-	--secondary: oklch(0.269 0 0);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
+	--base-100: #111111;
+	--base-content: #ffffff;
+	--box: #1c1c1c;
+	--box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--base-content) 9%, transparent), 0 2px 6px rgb(0 0 0 / 35%),
+		0 8px 20px rgb(0 0 0 / 25%);
 	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
-	--chart-1: oklch(0.488 0.243 264.376);
-	--chart-2: oklch(0.696 0.17 162.48);
-	--chart-3: oklch(0.769 0.188 70.08);
-	--chart-4: oklch(0.627 0.265 303.9);
-	--chart-5: oklch(0.645 0.246 16.439);
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.269 0 0);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.556 0 0);
+	color-scheme: dark;
 }
 
 @theme inline {
@@ -137,27 +116,19 @@ body,
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
-	--color-chart-1: var(--chart-1);
-	--color-chart-2: var(--chart-2);
-	--color-chart-3: var(--chart-3);
-	--color-chart-4: var(--chart-4);
-	--color-chart-5: var(--chart-5);
-	--color-sidebar: var(--sidebar);
-	--color-sidebar-foreground: var(--sidebar-foreground);
-	--color-sidebar-primary: var(--sidebar-primary);
-	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-	--color-sidebar-accent: var(--sidebar-accent);
-	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-	--color-sidebar-border: var(--sidebar-border);
-	--color-sidebar-ring: var(--sidebar-ring);
 
 	--color-base-100: var(--base-100);
 	--color-base-content: var(--base-content);
-	--color-base-200: var(--base-200);
+	--color-box: var(--box);
+	--shadow-box: var(--box-shadow);
 	--color-tab1: var(--tab1);
 	--color-tab2: var(--tab2);
 	--color-tab3: var(--tab3);
 	--color-tab4: var(--tab4);
+	--color-on-tab1: var(--on-tab1);
+	--color-on-tab2: var(--on-tab2);
+	--color-on-tab3: var(--on-tab3);
+	--color-on-tab4: var(--on-tab4);
 	--font-roboto: var(--roboto);
 	--font-logo: var(--logo);
 }
@@ -194,14 +165,88 @@ body,
 	}
 }
 
+/*
+ * One spacing unit, for the screen edges, between boxes and around the settings bar.
+ */
+:root {
+	--edge: 1rem;
+}
+
+/*
+ * The startpage never scrolls. Sizes follow --page-h, the height the page has to fit in.
+ * Rows get shorter on smaller screens; a card with more links than fit scrolls inside.
+ */
+.page {
+	--page-h: 100dvh;
+	--row: clamp(1.625rem, calc(var(--page-h) * 0.0625), 2.5rem);
+	@apply h-dvh overflow-hidden;
+}
+
+/* A phone held upright: the settings sheet takes the lower part of the screen. */
+.page.with-settings {
+	--page-h: 54dvh;
+	padding-bottom: 46dvh;
+}
+
+@media (min-width: 64rem), (max-height: 500px) and (orientation: landscape) {
+	.page.with-settings {
+		--page-h: 100dvh;
+		padding-bottom: 0;
+	}
+}
+
+/* Open space under the cards, so that they never run to the bottom of the screen. */
+.board-area {
+	padding-bottom: clamp(var(--edge), calc(var(--page-h) * 0.1), 2.5rem);
+}
+
+/* An upright phone with the settings sheet open has no height to spare. */
+.page.with-settings .board-area {
+	padding-bottom: var(--edge);
+}
+
+@media (min-width: 64rem), (max-height: 500px) and (orientation: landscape) {
+	.page.with-settings .board-area {
+		padding-bottom: clamp(var(--edge), calc(var(--page-h) * 0.1), 2.5rem);
+	}
+}
+
+.greeting {
+	font-size: clamp(1.5rem, calc(var(--page-h) * 0.06), 2.25rem);
+	line-height: 1.2;
+}
+
+/* The search box, or the edit toolbar in its place. */
+.topbar {
+	height: clamp(2.25rem, calc(var(--page-h) * 0.08), 50px);
+	margin-block: clamp(0.5rem, calc(var(--page-h) * 0.05), 2rem);
+	flex-shrink: 0;
+}
+
 .tab {
-	@apply sm:bg-base-200 w-1/4 p-2 text-center max-sm:cursor-pointer max-sm:rounded-lg sm:rounded-t-xl sm:text-xl;
+	@apply w-1/4 min-w-0 cursor-pointer truncate rounded-lg px-1 text-center;
+	padding-block: clamp(0.25rem, calc(var(--page-h) * 0.012), 0.5rem);
+}
+
+.card-title {
+	/* The same height as a card's header in edit mode, so titles do not move. */
+	@apply short:h-8 short:leading-8 h-10 shrink-0 truncate px-2 text-center text-xl leading-10;
 }
 
 .content {
-	@apply bg-base-200 max-h-72 w-full flex-col overflow-auto rounded-b-xl p-2 sm:flex;
+	@apply min-h-0 w-full;
+	container-type: size;
+	/* Sized for the longest card (--rows), so that every card is the same height, up to 7 rows. */
+	flex: 0 1 calc(min(var(--rows), 7) * var(--row));
+}
+
+.links {
+	@apply flex flex-col overflow-auto;
+	/* A whole number of rows, so that no link is cut in half. */
+	height: round(down, 100cqh, var(--row));
 }
 
 .bookmark {
-	@apply block overflow-x-clip rounded-lg p-2 text-center text-ellipsis whitespace-nowrap hover:text-white;
+	@apply block shrink-0 content-center truncate rounded-lg px-2 text-center leading-5;
+	height: var(--row);
 }

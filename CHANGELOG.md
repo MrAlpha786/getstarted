@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Features
+
+- Edit mode: add, edit, delete and drag bookmarks on the page itself, also between cards.
+- Drag a bookmark out of the lists to delete it.
+- One menu button for edit mode and settings.
+- Rename and reorder cards, and change your name in place. Done saves, Cancel undoes.
+- New settings bar beside the page: theme, search engine, backup and About. Changes are visible as you make them.
+- Theme is System, Light or Dark plus the color scheme, in one place.
+- 12 color schemes, each with light and dark colors, and a custom scheme where you pick every color.
+- White boxes with soft shadows instead of grey ones.
+- Reordering bookmarks with the keyboard works.
+
 ### Fixes
 
 - Search uses the browser's default search engine again in recent Chrome versions.
@@ -10,7 +22,6 @@
 
 ### Changes
 
-- Settings changes appear on the page once saved, and saving no longer asks for a second confirmation.
 - Built with WXT; dependencies updated.
 
 ## v0.3.0 - Settings Import/Export, Compatibility, and UI Polish
