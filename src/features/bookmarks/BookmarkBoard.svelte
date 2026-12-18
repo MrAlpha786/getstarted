@@ -1,26 +1,22 @@
 <script lang="ts">
 	import type { Card } from '@/core/schema';
+	import { accent } from './accents';
 
 	let { cards }: { cards: Card[] } = $props();
 
 	// Phones show one card at a time behind tabs; wider screens show all of them side by side.
 	let activeCard = $state(0);
-
-	// Full class names, so that Tailwind can find them.
-	const accents = [
-		{ title: 'sm:text-tab1', tab: 'max-sm:bg-tab1', link: 'hover:bg-tab1' },
-		{ title: 'sm:text-tab2', tab: 'max-sm:bg-tab2', link: 'hover:bg-tab2' },
-		{ title: 'sm:text-tab3', tab: 'max-sm:bg-tab3', link: 'hover:bg-tab3' },
-		{ title: 'sm:text-tab4', tab: 'max-sm:bg-tab4', link: 'hover:bg-tab4' }
-	];
-	const accent = (index: number) => accents[index % accents.length]!;
+	const rows = $derived(Math.max(1, ...cards.map((card) => card.bookmarks.length)));
 </script>
 
-<div class="w-full">
-	<div class="bg-base-200 flex gap-4 overflow-hidden rounded-t-xl max-sm:p-2 sm:bg-transparent">
+<!-- One box with tabs on phones, one box per card on wider screens. -->
+<div
+	class="max-sm:bg-box max-sm:shadow-box flex min-h-0 w-full flex-col max-sm:gap-2 max-sm:rounded-xl max-sm:p-2"
+>
+	<div class="flex shrink-0 gap-2 sm:hidden">
 		{#each cards as card, i (card.id)}
 			<button
-				class={['tab', accent(i).title, i === activeCard && ['max-sm:text-white', accent(i).tab]]}
+				class={['tab', i === activeCard && accent(i).tab]}
 				onmouseenter={() => (activeCard = i)}
 				onclick={() => (activeCard = i)}
 			>
@@ -29,13 +25,24 @@
 		{/each}
 	</div>
 
-	<div class="flex items-start gap-4 overflow-hidden rounded-b-xl">
+	<div class="short:text-sm flex min-h-0 gap-(--edge)" style:--rows={rows}>
 		{#each cards as card, i (card.id)}
-			<div class={['content', i === activeCard ? 'flex' : 'hidden']}>
-				{#each card.bookmarks as bookmark (bookmark.id)}
-					<a class={['bookmark', accent(i).link]} href={bookmark.url}>{bookmark.label}</a>
-				{/each}
-			</div>
+			<section
+				aria-label={card.name}
+				class={[
+					'sm:bg-box sm:shadow-box flex min-h-0 w-full min-w-0 flex-col rounded-xl sm:p-2',
+					i !== activeCard && 'max-sm:hidden'
+				]}
+			>
+				<h2 class={['card-title max-sm:hidden', accent(i).title]}>{card.name}</h2>
+				<div class="content">
+					<div class="links">
+						{#each card.bookmarks as bookmark (bookmark.id)}
+							<a class={['bookmark', accent(i).link]} href={bookmark.url}>{bookmark.label}</a>
+						{/each}
+					</div>
+				</div>
+			</section>
 		{/each}
 	</div>
 </div>

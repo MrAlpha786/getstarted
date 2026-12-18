@@ -1,7 +1,7 @@
 /* eslint-disable no-empty-pattern -- Playwright requires a destructured first argument. */
 import path from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
-import { openSettings, saveSettings, watchErrors } from './fixtures';
+import { finishEditing, openSettings, startEditing, watchErrors } from './fixtures';
 import saved from '../fixtures/settings-v0.3.0.json' with { type: 'json' };
 
 test('the Chrome extension keeps v0.3.0 data and uses the browser search', async ({}, testInfo) => {
@@ -35,8 +35,11 @@ test('the Chrome extension keeps v0.3.0 data and uses the browser search', async
 
 		await openSettings(page);
 		await expect(page.locator('#search-engine')).toHaveCount(0);
-		await page.locator('#username').fill('Ada');
-		await saveSettings(page);
+		await page.keyboard.press('Escape');
+
+		await startEditing(page);
+		await page.getByLabel('Your name').fill('Ada');
+		await finishEditing(page);
 		const stored = await page.evaluate(() => chrome.storage.sync.get('userConfig'));
 		expect(stored.userConfig).toMatchObject({ userName: 'Ada', migrationId: saved.migrationId });
 

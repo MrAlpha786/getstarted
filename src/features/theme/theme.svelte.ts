@@ -4,19 +4,26 @@ import { storedValue } from '@/platform/storage';
 const createTheme = () => {
 	const storage = storedValue<ThemeSetting>('userTheme');
 	let setting = $state<ThemeSetting>('system');
-	let systemPrefersDark: MediaQueryList;
+	let systemDark = $state(false);
 
-	const resolved = () =>
-		setting === 'system' ? (systemPrefersDark.matches ? 'dark' : 'light') : setting;
+	const resolved = () => (setting === 'system' ? (systemDark ? 'dark' : 'light') : setting);
 	const apply = () => (document.documentElement.dataset.theme = resolved());
 
 	return {
 		get setting() {
 			return setting;
 		},
+		/** The theme actually showing. */
+		get resolved() {
+			return resolved();
+		},
 		async load() {
-			systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
-			systemPrefersDark.addEventListener('change', apply);
+			const query = window.matchMedia('(prefers-color-scheme: dark)');
+			systemDark = query.matches;
+			query.addEventListener('change', () => {
+				systemDark = query.matches;
+				apply();
+			});
 			storage.watch((value) => {
 				setting = value;
 				apply();
