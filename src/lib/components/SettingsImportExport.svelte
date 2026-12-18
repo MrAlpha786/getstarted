@@ -79,9 +79,9 @@
 		/>
 	</Button>
 </div>
-<span class="text-muted-foreground mb-2 text-xs"
-	>Exported file: <code>getstarted-settings-v{VERSION}.json</code></span
->
+<span class="text-muted-foreground mb-2 text-xs">
+	Exported file: <code>getstarted-settings-v{VERSION}.json</code>
+</span>
 
 <ConfirmnDialog
 	bind:open={importDialogOpen}

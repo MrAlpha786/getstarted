@@ -15,7 +15,8 @@
 		"checkJs": true,
 		"isolatedModules": true,
 		"moduleDetection": "force",
-		"baseUrl": ".",
+		// TypeScript 6 no longer loads every @types package automatically.
+		"types": ["svelte", "vite/client", "chrome", "firefox-webext-browser"],
 		"paths": {
 			"$lib": ["./src/lib"],
 			"$lib/*": ["./src/lib/*"]
