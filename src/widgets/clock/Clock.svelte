@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { tick } from '@/core/tick';
 	import { widgetState } from '@/core/widget-state.svelte';
 	import config from './config';
 	import Face from './Face.svelte';
-	import { tick } from './time';
 
 	const store = widgetState(config);
 	const clock = $derived(store.value);

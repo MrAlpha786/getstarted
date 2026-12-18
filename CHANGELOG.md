@@ -12,6 +12,7 @@
 - Less memory: widgets, the settings bar and the bookmark editor are loaded only when needed.
 - While arranging, widgets move out of the way of the one being moved, and back once it has passed.
 - Undo while arranging reverses the last drop or Reset (also Ctrl or Cmd with Z).
+- The greeting follows the time and day, and shows your own messages when you schedule them.
 - A to-do list widget, with due dates, stars, filters and reordering.
 - A clock widget: five styles and six fonts.
 - A wallpaper widget: colors, patterns, artwork or your own picture.

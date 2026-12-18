@@ -265,7 +265,7 @@
 
 <style>
 	/* A short box keeps its room for the tasks. */
-	@container (max-height: 9rem) {
+	@container (max-height: 8rem) {
 		header,
 		footer {
 			display: none;

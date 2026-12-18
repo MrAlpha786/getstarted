@@ -165,7 +165,7 @@ test('shows more rows of icons the taller the bookmarks are', async ({ page }) =
 			.getByRole('list', { name: 'Bookmarks, page 1' })
 			.getByRole('listitem')
 			.evaluateAll((tiles) => new Set(tiles.map((t) => (t as HTMLElement).offsetTop)).size);
-	expect(await rows()).toBe(2);
+	await expect.poll(rows).toBe(2);
 	await arrange(page);
 	const bookmarks = page.getByRole('group', { name: /^Bookmarks widget/ });
 	for (let i = 0; i < 8; i++) await bookmarks.press('Shift+ArrowDown');
