@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Search uses the browser's default search engine again in recent Chrome versions.
+- Search works on the web version.
+- Imported settings files are checked before they replace your settings.
+
+### Changes
+
+- Settings changes appear on the page once saved, and saving no longer asks for a second confirmation.
+- Built with WXT; dependencies updated.
+
 ## v0.3.0 - Settings Import/Export, Compatibility, and UI Polish
 
 ### Features

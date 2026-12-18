@@ -1,10 +1,11 @@
 {
-	"files": [],
-	"references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }],
+	"extends": "./.wxt/tsconfig.json",
 	"compilerOptions": {
-		"paths": {
-			"$lib": ["./src/lib"],
-			"$lib/*": ["./src/lib/*"]
-		}
-	}
+		"strict": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"resolveJsonModule": true,
+		"types": ["svelte", "vite/client"]
+	},
+	"include": [".wxt/wxt.d.ts", "src/**/*.ts", "src/**/*.svelte"]
 }

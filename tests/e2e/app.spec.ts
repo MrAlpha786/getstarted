@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, openSettings, saveSettings, test } from './fixtures';
+import saved from '../fixtures/settings-v0.3.0.json' with { type: 'json' };
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
@@ -41,7 +42,7 @@ test('searches with the configured engine on a normal web page', async ({ page }
 
 test('saves a username and a new bookmark', async ({ page }) => {
 	await openSettings(page);
-	await page.locator('#username-input-form-field').fill('Ada');
+	await page.locator('#username').fill('Ada');
 	await page.getByRole('button', { name: 'Add Bookmark' }).click();
 	// Hidden tabs stay in the DOM, so pick the last visible field.
 	await page.locator('input[name="bookmark-label"]:visible').last().fill('example');
@@ -58,7 +59,7 @@ test('saves a username and a new bookmark', async ({ page }) => {
 
 test('shows validation errors instead of saving', async ({ page }) => {
 	await openSettings(page);
-	await page.locator('#username-input-form-field').fill('');
+	await page.locator('#username').fill('');
 	await page.locator('input[name="bookmark-url"]').first().fill('nonsense');
 	await page.getByRole('button', { name: 'Save Changes' }).click();
 	await expect(page.getByText('Username is required')).toBeVisible();
@@ -67,7 +68,7 @@ test('shows validation errors instead of saving', async ({ page }) => {
 
 test('asks before closing with unsaved changes, and can discard them', async ({ page }) => {
 	await openSettings(page);
-	await page.locator('#username-input-form-field').fill('Unsaved');
+	await page.locator('#username').fill('Unsaved');
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Discard' }).click();
 	await expect(page.getByLabel('Theme Toggle')).toHaveText('Faizan');
@@ -113,4 +114,26 @@ test('shows the About tab', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'About GetStarted' })).toBeVisible();
 	await page.getByRole('button', { name: 'MIT License' }).click();
 	await expect(page.getByText('Permission is hereby granted')).toBeVisible();
+});
+
+test('shows settings and theme saved by v0.3.0', async ({ page }) => {
+	await page.evaluate((config) => {
+		localStorage.setItem('userConfig', JSON.stringify(config));
+		localStorage.setItem('userTheme', JSON.stringify('dark'));
+	}, saved);
+	await page.reload();
+
+	await expect(page.getByLabel('Theme Toggle')).toHaveText('Returning User');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+	await expect(page.locator('#search-bar-input')).toHaveAttribute(
+		'placeholder',
+		'Search DuckDuckGo...'
+	);
+	await expect(page.getByRole('link', { name: 'my own link' })).toBeVisible();
+});
+
+test('does not change the page until settings are saved', async ({ page }) => {
+	await openSettings(page);
+	await page.locator('#username').fill('Draft');
+	await expect(page.locator('h1 button')).toHaveText('Faizan');
 });

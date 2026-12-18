@@ -10,7 +10,7 @@ export default defineConfig({
 	expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001 } },
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 	webServer: {
-		command: 'pnpm exec vite preview --port 4173 --strictPort',
+		command: 'pnpm preview:web --port 4173 --strictPort',
 		url: 'http://localhost:4173',
 		reuseExistingServer: false
 	}

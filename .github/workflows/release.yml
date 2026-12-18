@@ -1,0 +1,30 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/verify.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches package.json
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension-zips
+          path: zips
+      - name: Create the GitHub release
+        run: gh release create "$GITHUB_REF_NAME" zips/*.zip --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

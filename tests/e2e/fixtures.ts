@@ -33,6 +33,5 @@ export async function openSettings(page: Page) {
 
 export async function saveSettings(page: Page) {
 	await page.getByRole('button', { name: 'Save Changes' }).click();
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 }

@@ -1,14 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
-import { getStorageAPI } from '$lib/utils/storage';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The extension API is looked up when the module loads, so load it after stubbing.
+const load = async <T>(key: string) => (await import('@/platform/storage')).storedValue<T>(key);
 
 type Listener = (changes: object, area: string) => void;
 
 describe('storage backends', () => {
+	beforeEach(() => vi.resetModules());
+
 	it('uses localStorage on a normal web page', async () => {
-		const storage = getStorageAPI<{ a: number }>('web');
-		expect(await storage.get('web')).toBeNull();
-		await storage.set('web', { a: 1 });
-		expect(await storage.get('web')).toEqual({ a: 1 });
+		const storage = await load<{ a: number }>('web');
+		expect(await storage.get()).toBeNull();
+		await storage.set({ a: 1 });
+		expect(await storage.get()).toEqual({ a: 1 });
 	});
 
 	it('uses chrome.storage.sync inside a Chrome extension', async () => {
@@ -18,28 +22,28 @@ describe('storage backends', () => {
 			runtime: { id: 'test' },
 			storage: {
 				sync: {
-					get: (keys: string[], cb: (r: object) => void) => cb({ [keys[0]]: data[keys[0]] }),
-					set: (items: object, cb: () => void) => (Object.assign(data, items), cb())
+					get: async (key: string) => ({ [key]: data[key] }),
+					set: async (items: object) => void Object.assign(data, items)
 				},
 				onChanged: { addListener: (l: Listener) => (listener = l) }
 			}
 		});
 
-		const storage = getStorageAPI<string>('k');
-		await storage.set('k', 'v');
-		expect(await storage.get('k')).toBe('v');
+		const storage = await load<string>('k');
+		await storage.set('v');
+		expect(await storage.get()).toBe('v');
 
 		const onChange = vi.fn();
-		storage.onChanged(onChange);
+		storage.watch(onChange);
 		listener({ k: { newValue: 'new' } }, 'sync');
 		listener({ k: { newValue: 'ignored' } }, 'local');
-		expect(onChange).toHaveBeenCalledExactlyOnceWith('new', null);
+		expect(onChange).toHaveBeenCalledExactlyOnceWith('new');
 	});
 
 	it('uses browser.storage.sync inside a Firefox extension', async () => {
 		const data: Record<string, unknown> = {};
 		vi.stubGlobal('browser', {
-			runtime: {},
+			runtime: { id: 'test' },
 			storage: {
 				sync: {
 					get: async (key: string) => ({ [key]: data[key] }),
@@ -49,9 +53,9 @@ describe('storage backends', () => {
 			}
 		});
 
-		const storage = getStorageAPI<string>('k');
-		expect(await storage.get('k')).toBeNull();
-		await storage.set('k', 'v');
+		const storage = await load<string>('k');
+		expect(await storage.get()).toBeNull();
+		await storage.set('v');
 		expect(data.k).toBe('v');
 	});
 });
