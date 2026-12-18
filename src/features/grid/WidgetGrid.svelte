@@ -7,9 +7,10 @@
 	import {
 		fit,
 		GRID,
-		isFree,
+		makeRoom,
 		placeWidgets,
 		resize,
+		samePlaces,
 		screenFor,
 		type Rects,
 		type Side
@@ -40,10 +41,65 @@
 
 	const sides: Side[] = ['left', 'right', 'top', 'bottom'];
 
+	/** Where everything was when the widget now being moved was picked up. */
+	let pickedUp: { id: string; rects: Rects; recorded: boolean } | null = null;
+
+	/**
+	 * The layouts to return to, one for each drop or Reset, however many cells it went through.
+	 */
+	let history = $state.raw<{ rects: Rects; draft: Rects | null; reset: boolean }[]>([]);
+
+	const remember = () => (history = [...history, { rects, draft, reset }]);
+
+	function pickUp(id: string) {
+		pickedUp = { id, rects, recorded: false };
+	}
+
+	/** Back where it started is not a step. */
+	function forgetUnchanged() {
+		const last = history.at(-1);
+		if (!pickedUp?.recorded || !last || !samePlaces(last.rects, rects)) return;
+		({ draft, reset } = last);
+		history = history.slice(0, -1);
+		pickedUp.recorded = false;
+	}
+
+	function drop() {
+		gesture = null;
+		forgetUnchanged();
+	}
+
+	function undo() {
+		const last = history.at(-1);
+		if (!last) return;
+		({ draft, reset } = last);
+		history = history.slice(0, -1);
+		pickedUp = null;
+		gesture = null;
+	}
+
+	function onWindowKey(event: KeyboardEvent) {
+		if (!arrange.active) return;
+		if (event.key === 'Escape') return close();
+		if (event.key.toLowerCase() === 'z' && (event.ctrlKey || event.metaKey) && !event.shiftKey) {
+			event.preventDefault();
+			undo();
+		}
+	}
+
 	function set(id: string, rect: Rect) {
-		if (!isFree(rects, id, rect) || JSON.stringify(rect) === JSON.stringify(rects[id])) return;
-		draft = { ...rects, [id]: rect };
+		// From the keyboard, a widget is held until another one is moved.
+		if (pickedUp?.id !== id) pickUp(id);
+		const next = makeRoom(widgets, pickedUp!.rects, id, rect, orientation);
+		if (!next || samePlaces(next, rects)) return;
+		if (!pickedUp!.recorded) {
+			remember();
+			pickedUp!.recorded = true;
+		}
+		draft = next;
 		reset = false;
+		// A drag is judged when it is let go; keys move one step at a time.
+		if (!gesture) forgetUnchanged();
 	}
 
 	let gesture: {
@@ -60,6 +116,7 @@
 		selected = widget.id;
 		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		const start = rects[widget.id]!;
+		pickUp(widget.id);
 		gesture = { widget, side, x: event.clientX, y: event.clientY, start };
 	}
 
@@ -101,6 +158,8 @@
 		draft = null;
 		reset = false;
 		selected = null;
+		pickedUp = null;
+		history = [];
 		error = '';
 	}
 
@@ -123,8 +182,10 @@
 
 	function restore() {
 		// Shown straight away, saved on Done.
+		remember();
 		draft = placeWidgets(widgets, undefined, screen);
 		reset = true;
+		pickedUp = null;
 	}
 
 	const place = ({ x, y, w, h }: Rect) =>
@@ -136,14 +197,12 @@
 		void orientation;
 		draft = null;
 		reset = false;
+		pickedUp = null;
+		history = [];
 	});
 </script>
 
-<svelte:window
-	bind:innerWidth
-	bind:innerHeight
-	onkeydown={(e) => arrange.active && e.key === 'Escape' && close()}
-/>
+<svelte:window bind:innerWidth bind:innerHeight onkeydown={onWindowKey} />
 
 {#snippet broken(name: string)}
 	<p class="text-muted-foreground text-center text-sm">{name} could not load.</p>
@@ -171,7 +230,18 @@
 
 	{#each widgets.filter((widget) => rects[widget.id]) as widget (widget.id)}
 		{@const id = widget.id}
-		<div class={['absolute', selected === id && 'z-10']} data-widget={id} style={place(rects[id]!)}>
+		<div
+			class={[
+				'absolute',
+				selected === id && 'z-10',
+				// The others glide out of the way; the one in hand follows at once.
+				draft &&
+					selected !== id &&
+					'transition-[left,top,width,height] duration-150 motion-reduce:transition-none'
+			]}
+			data-widget={id}
+			style={place(rects[id]!)}
+		>
 			<div class="widget" inert={arrange.active}>
 				<!-- A widget that fails must not take the rest of the page with it. -->
 				<svelte:boundary onerror={(reason) => console.error(reason)}>
@@ -195,8 +265,8 @@
 					aria-label="{widget.name} widget. Arrows move it, Shift and arrows resize it."
 					onpointerdown={(event) => grab(event, widget)}
 					onpointermove={pull}
-					onpointerup={() => (gesture = null)}
-					onpointercancel={() => (gesture = null)}
+					onpointerup={drop}
+					onpointercancel={drop}
 					onkeydown={(event) => onKeydown(event, widget)}
 					onfocus={() => (selected = id)}
 				>
@@ -226,6 +296,7 @@
 		{#if error}
 			<span role="alert" class="text-destructive px-2 text-sm">{error}</span>
 		{/if}
+		<Button variant="ghost" size="sm" disabled={history.length === 0} onclick={undo}>Undo</Button>
 		<Button variant="ghost" size="sm" onclick={restore}>Reset</Button>
 		<Button variant="ghost" size="sm" onclick={close}>Cancel</Button>
 		<Button size="sm" onclick={done}>Done</Button>

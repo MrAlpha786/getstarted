@@ -10,6 +10,8 @@
 - Arrange the greeting, search box and bookmarks on a grid of dots (Settings, Arrange widgets):
   move them, resize them by their handles. Wide and tall screens each keep their own layout.
 - Less memory: widgets, the settings bar and the bookmark editor are loaded only when needed.
+- While arranging, widgets move out of the way of the one being moved, and back once it has passed.
+- Undo while arranging reverses the last drop or Reset (also Ctrl or Cmd with Z).
 - A clock widget: five styles and six fonts.
 - A wallpaper widget: colors, patterns, artwork or your own picture.
 - Widgets can be switched off, and their settings are on a page of their own under General.

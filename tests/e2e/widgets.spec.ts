@@ -6,9 +6,13 @@ const box = async (page: Page, id: string) => (await widget(page, id).boundingBo
 const done = (page: Page) => page.getByRole('button', { name: 'Done' }).click();
 
 async function arrange(page: Page) {
+	await expect(widget(page, 'bookmarks')).toBeVisible();
+	const before = await box(page, 'bookmarks');
 	await openSettings(page, 'General');
 	await page.getByRole('button', { name: 'Arrange widgets' }).click();
 	await expect(page.getByRole('toolbar', { name: 'Arrange widgets' })).toBeVisible();
+	// The page has its full width back once the settings bar is gone.
+	await expect.poll(() => box(page, 'bookmarks')).toEqual(before);
 }
 
 async function dragBy(page: Page, x: number, y: number, dx: number, dy: number) {
@@ -46,10 +50,6 @@ test('moves a widget in whole cells, and remembers it', async ({ page }) => {
 });
 
 test('resizes by a handle, up to the largest size', async ({ page }) => {
-	// The clock sits where the greeting is about to grow.
-	await openSettings(page, 'General');
-	await page.getByRole('switch', { name: 'Show Clock' }).click();
-	await page.getByRole('button', { name: 'Close settings' }).click();
 	await arrange(page);
 	const before = await box(page, 'greeting');
 	await page.getByRole('group', { name: /^Greeting widget/ }).click();
@@ -61,12 +61,23 @@ test('resizes by a handle, up to the largest size', async ({ page }) => {
 	expect(after.height).toBeCloseTo(before.height * 2, 0);
 });
 
-test('does not let widgets cover each other', async ({ page }) => {
+test('moves others out of the way, and back once a widget has passed', async ({ page }) => {
 	await arrange(page);
-	// The greeting sits right on top of the search box.
-	const before = await box(page, 'greeting');
-	await dragBy(page, before.x + 40, before.y + before.height / 2, 0, before.height / 2);
-	expect(await box(page, 'greeting')).toEqual(before);
+	const greeting = await box(page, 'greeting');
+	const search = await box(page, 'search');
+	const x = greeting.x + 40;
+	const y = greeting.y + greeting.height / 2;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	// Onto the search box, which makes way.
+	await page.mouse.move(x, y + greeting.height, { steps: 10 });
+	await expect.poll(async () => (await box(page, 'greeting')).y).toBeCloseTo(search.y, 0);
+	await expect.poll(() => box(page, 'search')).not.toEqual(search);
+	// Back again, and so is the search box.
+	await page.mouse.move(x, y, { steps: 10 });
+	await page.mouse.up();
+	await expect.poll(() => box(page, 'greeting')).toEqual(greeting);
+	await expect.poll(() => box(page, 'search')).toEqual(search);
 });
 
 test('moves and resizes with the keyboard, and Cancel takes it back', async ({ page }) => {
@@ -79,7 +90,7 @@ test('moves and resizes with the keyboard, and Cancel takes it back', async ({ p
 	expect(after.y).toBeGreaterThan(before.y);
 	expect(after.width).toBeGreaterThan(before.width);
 	await page.getByRole('button', { name: 'Cancel' }).click();
-	expect(await box(page, 'bookmarks')).toEqual(before);
+	await expect.poll(() => box(page, 'bookmarks')).toEqual(before);
 });
 
 test('keeps a separate layout for a tall screen, and Reset restores it', async ({ page }) => {
@@ -98,7 +109,9 @@ test('keeps a separate layout for a tall screen, and Reset restores it', async (
 	await arrange(page);
 	await page.getByRole('button', { name: 'Reset' }).click();
 	await done(page);
-	expect((await box(page, 'greeting')).y).toBeCloseTo(16 + (720 - 32) * 0.2, 0);
+	await expect
+		.poll(async () => (await box(page, 'greeting')).y)
+		.toBeCloseTo(16 + (720 - 32) * 0.2, 0);
 });
 
 test('switches a widget off and on again, keeping its place', async ({ page }) => {
@@ -158,4 +171,30 @@ test('shows more rows of icons the taller the bookmarks are', async ({ page }) =
 	for (let i = 0; i < 8; i++) await bookmarks.press('Shift+ArrowDown');
 	await done(page);
 	await expect.poll(rows).toBeGreaterThan(2);
+});
+
+test('undoes a whole drop at a time', async ({ page }) => {
+	await arrange(page);
+	const undo = page.getByRole('button', { name: 'Undo' });
+	await expect(undo).toBeDisabled();
+	const start = await box(page, 'bookmarks');
+	await dragBy(page, start.x + 40, start.y + 40, -500, 0);
+	await expect.poll(async () => (await box(page, 'bookmarks')).x).toBeCloseTo(16, 0);
+	const moved = await box(page, 'bookmarks');
+	await dragBy(page, moved.x + 40, moved.y + 40, 0, 150);
+	await expect.poll(async () => (await box(page, 'bookmarks')).y).toBeGreaterThan(moved.y);
+
+	await undo.click();
+	await expect.poll(() => box(page, 'bookmarks')).toEqual(moved);
+	await page.keyboard.press('ControlOrMeta+z');
+	await expect.poll(() => box(page, 'bookmarks')).toEqual(start);
+	await expect(undo).toBeDisabled();
+
+	// Reset can be undone too.
+	await dragBy(page, start.x + 40, start.y + 40, -500, 0);
+	await expect.poll(() => box(page, 'bookmarks')).toEqual(moved);
+	await page.getByRole('button', { name: 'Reset' }).click();
+	await expect.poll(() => box(page, 'bookmarks')).toEqual(start);
+	await undo.click();
+	await expect.poll(() => box(page, 'bookmarks')).toEqual(moved);
 });
