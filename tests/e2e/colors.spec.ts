@@ -7,9 +7,10 @@ test.beforeEach(async ({ page }) => {
 	await page.goto('/');
 });
 
-test('has white boxes with a shadow by default', async ({ page }) => {
+test('has a white search box without a border or shadow by default', async ({ page }) => {
 	await expect(box(page)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-	await expect(box(page)).not.toHaveCSS('box-shadow', 'none');
+	await expect(box(page)).toHaveCSS('box-shadow', 'none');
+	await expect(box(page)).toHaveCSS('border-top-width', '0px');
 });
 
 test('applies a built-in scheme and remembers it', async ({ page }) => {

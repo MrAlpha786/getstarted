@@ -18,7 +18,7 @@
 
 <form
 	role="search"
-	class="bg-box shadow-box topbar flex w-full flex-row items-center justify-between gap-4 rounded-xl px-4"
+	class="bg-box topbar flex w-full flex-row items-center justify-between gap-4 rounded-xl px-4"
 	onsubmit={submit}
 >
 	<!-- svelte-ignore a11y_autofocus -->

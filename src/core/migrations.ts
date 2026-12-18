@@ -108,7 +108,8 @@ export function upgradeConfig(input: unknown, appVersion: string): Upgrade | nul
 		userName: text(data.userName) || 'User',
 		searchEngine: searchEngines.some((e) => e.id === engine) ? engine : searchEngines[0]!.id,
 		theme: theme.success ? theme.data : 'system',
-		colorScheme: text(data.colorScheme) || undefined,
+		// The default look was called Gruvbox during development, though only inspired by it.
+		colorScheme: text(data.colorScheme).replace(/^gruvbox$/, 'classic') || undefined,
 		customEngines: Array.isArray(data.customEngines) ? data.customEngines : undefined,
 		cards
 	});
