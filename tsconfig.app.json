@@ -1,5 +1,7 @@
 {
 	"extends": "@tsconfig/svelte/tsconfig.json",
+	// TypeScript 7 needs this to type-check .svelte files.
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"compilerOptions": {
 		"target": "ES2022",
 		"useDefineForClassFields": true,

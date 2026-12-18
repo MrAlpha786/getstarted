@@ -1,0 +1,8 @@
+{
+	"extends": "../tsconfig.app.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"types": ["svelte", "vite/client", "chrome", "firefox-webext-browser", "node"]
+	},
+	"include": ["unit/**/*.ts", "e2e/**/*.ts", "../playwright.config.ts", "../src/vite-env.d.ts"]
+}

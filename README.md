@@ -92,8 +92,8 @@ This extension works across Chrome, Firefox, and Safari. Your settings are autom
 
 ### Requirements
 
-- Nodejs (v22)
-- pnpm (v10.13.1)
+- Nodejs (v26)
+- pnpm (v12.30.1)
 
 ### Initial setup
 
@@ -106,6 +106,17 @@ pnpm install
 ```bash
 pnpm run dev
 ```
+
+### Running the tests
+
+```bash
+pnpm exec playwright install chromium # once
+pnpm run verify
+```
+
+`verify` runs the type check, linting, unit tests and browser tests. Run it after upgrading dependencies.
+
+The screenshot tests compare against images in `tests/e2e/visual.spec.ts-snapshots` and are skipped in CI. After an intended visual change, run `pnpm run test:update-screenshots` and review the new images.
 
 ### To test as an extension
 
