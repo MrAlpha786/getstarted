@@ -27,8 +27,9 @@
 		preview.values = {};
 	}
 
-	const move = (changes: Partial<Wallpaper>) =>
-		(preview.values = { ...preview.values, ...changes });
+	function move(changes: Partial<Wallpaper>) {
+		preview.values = { ...preview.values, ...changes };
+	}
 
 	async function pick() {
 		const file = fileInput?.files?.[0];

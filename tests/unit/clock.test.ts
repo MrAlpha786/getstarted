@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import { tick } from '@/core/tick';
 import config from '@/widgets/clock/config';
-import { inWords, parts, tick } from '@/widgets/clock/time';
+import { inWords, parts } from '@/widgets/clock/time';
 
 const at = (h: number, m: number) => new Date(2026, 0, 5, h, m, 0);
 

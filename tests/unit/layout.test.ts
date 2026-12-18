@@ -4,7 +4,15 @@ import { upgradeConfig } from '@/core/migrations';
 import type { Rect } from '@/core/schema';
 import { defineWidget, isBackground, type ComponentLoader } from '@/features/grid/define';
 import type { RegisteredGridWidget } from '@/features/grid/registry';
-import { fit, GRID, isFree, placeWidgets, resize, screenFor } from '@/features/grid/layout';
+import {
+	fit,
+	GRID,
+	isFree,
+	makeRoom,
+	placeWidgets,
+	resize,
+	screenFor
+} from '@/features/grid/layout';
 import { registry } from '@/widgets/registry';
 
 const widgets = registry.widgets.filter(
@@ -85,6 +93,33 @@ describe('widget layout', () => {
 		const rects = placeWidgets(widgets, { greeting: at, search: at }, screen);
 		expect(rects.greeting).toEqual(rect);
 		expect(isFree(rects, 'search', rects.search!)).toBe(true);
+	});
+
+	it('moves others out of the way, and puts them back once it has passed', () => {
+		const size = { minW: 2, maxW: 4, minH: 2, maxH: 4 };
+		const rect = (x: number, y: number) => ({ x, y, w: 2, h: 2 });
+		const two = [extra('a', rect(0, 0), size), extra('b', rect(0, 4), size)];
+		const start = { a: rect(0, 0), b: rect(0, 4) };
+
+		const over = makeRoom(two, start, 'a', rect(0, 4), 'landscape')!;
+		expect(over.a).toEqual(rect(0, 4));
+		expect(over.b).not.toEqual(rect(0, 4));
+		expect(isFree(over, 'b', over.b!)).toBe(true);
+
+		expect(makeRoom(two, start, 'a', rect(0, 10), 'landscape')).toEqual({
+			a: rect(0, 10),
+			b: rect(0, 4)
+		});
+	});
+
+	it('refuses a move that would leave another with nowhere to go', () => {
+		const size = { minW: 16, maxW: 16, minH: 10, maxH: 10 };
+		const half = (y: number) => ({ x: 0, y, w: 16, h: 10 });
+		const halves = [extra('a', half(0), size), extra('b', half(10), size)];
+		const start = { a: half(0), b: half(10) };
+		expect(makeRoom(halves, start, 'a', half(5), 'landscape')).toBeNull();
+		// Changing places works.
+		expect(makeRoom(halves, start, 'a', half(10), 'landscape')?.b).toEqual(half(0));
 	});
 
 	it('leaves out a widget there is no room for', () => {

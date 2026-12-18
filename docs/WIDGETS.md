@@ -28,8 +28,8 @@ export default defineWidget({
 
 The grid is 16×20 cells on wide screens and 8×20 on tall ones, so `minW` may be at most 8.
 `place` chooses where the widget starts. If that space is taken, the widget goes to the first free
-space at its smallest size; if there is none, it is not shown. Places the user arranged are never
-moved.
+space at its smallest size; if there is none, it is not shown. Adding a widget never moves places
+the user arranged; while arranging, widgets make way for the one being moved.
 
 ## The component
 

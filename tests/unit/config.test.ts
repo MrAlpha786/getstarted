@@ -63,7 +63,7 @@ describe('settings from every earlier version', () => {
 			dropped: 0,
 			config: {
 				widgets: {
-					greeting: { config: { name: saved.userName } },
+					greeting: { config: { name: saved.userName, messages: [] } },
 					search: { config: { engine: saved.searchEngine } },
 					bookmarks: { config: { cards: saved.cards } }
 				},
@@ -98,7 +98,7 @@ describe('settings from every earlier version', () => {
 		const result = upgradeConfig(damaged, pkg.version)!;
 		expect(result.dropped).toBe(2);
 		expect(result.config.theme).toBeUndefined();
-		expect(result.config.widgets.greeting?.config).toEqual({ name: 'User' });
+		expect(result.config.widgets.greeting?.config).toMatchObject({ name: 'User' });
 		expect(result.config.widgets.search?.config).toEqual({ engine: 'bing' });
 		expect(cardsOf(result.config)).toMatchObject([
 			{
@@ -127,6 +127,7 @@ describe('settings from every earlier version', () => {
 			'clock',
 			'greeting',
 			'search',
+			'todo',
 			'wallpaper'
 		]);
 	});

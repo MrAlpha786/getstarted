@@ -55,6 +55,62 @@ function firstFree(widget: GridWidget, rects: Rects, orientation: Orientation) {
 	}
 }
 
+/** The free place closest to where the widget was, at its size there or else its smallest. */
+function nearestFree(widget: GridWidget, from: Rect, rects: Rects, orientation: Orientation) {
+	const { cols, rows } = GRID[orientation];
+	const { minW, minH } = widget.size;
+	for (const { w, h } of [from, { w: Math.min(minW, cols), h: Math.min(minH, rows) }]) {
+		let best: Rect | undefined;
+		let shortest = Infinity;
+		for (let y = 0; y + h <= rows; y++) {
+			for (let x = 0; x + w <= cols; x++) {
+				const distance = (x - from.x) ** 2 + (y - from.y) ** 2;
+				const rect = { x, y, w, h };
+				if (distance < shortest && isFree(rects, widget.id, rect)) {
+					best = rect;
+					shortest = distance;
+				}
+			}
+		}
+		if (best) return best;
+	}
+}
+
+/**
+ * Puts a widget in a new place, and moves those in the way to the closest free one. `start` is
+ * where everything was when the widget was picked up: working from it each time, the others go
+ * back once it has passed. Returns null if one of them would have nowhere to go.
+ */
+export function makeRoom(
+	widgets: GridWidget[],
+	start: Rects,
+	id: string,
+	rect: Rect,
+	orientation: Orientation
+): Rects | null {
+	const rects: Rects = { [id]: rect };
+	const inTheWay: GridWidget[] = [];
+	for (const widget of widgets) {
+		const at = start[widget.id];
+		if (!at || widget.id === id) continue;
+		if (overlaps(at, rect)) inTheWay.push(widget);
+		else rects[widget.id] = at;
+	}
+	for (const widget of inTheWay) {
+		const place = nearestFree(widget, start[widget.id]!, rects, orientation);
+		if (!place) return null;
+		rects[widget.id] = place;
+	}
+	return rects;
+}
+
+export const samePlaces = (a: Rects, b: Rects) =>
+	Object.keys(a).length === Object.keys(b).length &&
+	Object.entries(a).every(([id, r]) => {
+		const s = b[id];
+		return !!s && r.x === s.x && r.y === s.y && r.w === s.w && r.h === s.h;
+	});
+
 export type Side = 'left' | 'right' | 'top' | 'bottom';
 
 /** Pulls one side by a number of cells, leaving the opposite side where it is. */
