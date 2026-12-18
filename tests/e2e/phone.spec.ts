@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, openSettings, startEditing, test } from './fixtures';
+import { expect, openSettings, test } from './fixtures';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 640 } });
 
@@ -7,8 +7,7 @@ test.beforeEach(async ({ page }) => {
 	await page.goto('/');
 });
 
-const rows = (page: Page) =>
-	page.getByRole('list', { name: 'General bookmarks' }).getByRole('listitem');
+const icons = (page: Page) => page.locator('a.tile-link');
 
 async function centre(locator: Locator) {
 	const box = (await locator.boundingBox())!;
@@ -37,32 +36,45 @@ async function swipe(
 }
 
 test('holding and dragging a bookmark reorders it', async ({ page }) => {
-	await startEditing(page);
-	await swipe(page, await centre(rows(page).nth(0)), await centre(rows(page).nth(2)), 400);
-	await expect(rows(page).first()).toContainText('drive');
+	await swipe(page, await centre(icons(page).nth(0)), await centre(icons(page).nth(2)), 500);
+	await expect(icons(page).first()).toHaveText('drive');
 });
 
-test('holding and dragging a bookmark out deletes it', async ({ page }) => {
-	await startEditing(page);
-	const outside = await centre(page.getByRole('heading', { level: 1 }));
-	await swipe(page, await centre(rows(page).nth(0)), outside, 400);
-	await expect(rows(page)).toHaveCount(4);
+test('holding and dragging a bookmark to the bottom deletes it', async ({ page }) => {
+	await swipe(page, await centre(icons(page).first()), { x: 180, y: 610 }, 500);
+	await expect(page.getByRole('link', { name: 'google', exact: true })).toHaveCount(0);
 });
 
-test('a quick swipe over a bookmark does not drag or scroll', async ({ page }) => {
-	await startEditing(page);
-	const from = await centre(rows(page).nth(2));
+test('a quick swipe over a bookmark does not drag or scroll the page', async ({ page }) => {
+	const from = await centre(icons(page).nth(2));
 	await swipe(page, from, { x: from.x, y: from.y - 200 });
 	expect(await page.evaluate(() => window.scrollY)).toBe(0);
-	await expect(rows(page).first()).toContainText('google');
+	await expect(icons(page).first()).toHaveText('google');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('holding a bookmark and letting go edits it', async ({ page }) => {
+	const at = await centre(icons(page).first());
+	await swipe(page, at, at, 500);
+	await expect(page.getByRole('dialog', { name: 'Edit bookmark' })).toBeVisible();
+	await expect(page.getByLabel('Name', { exact: true })).toHaveValue('google');
+});
+
+test('a swipe over the icons turns the page', async ({ page }) => {
+	const from = await centre(icons(page).nth(3));
+	await swipe(page, from, { x: from.x - 200, y: from.y });
+	await expect(page.getByRole('button', { name: 'Page 2' })).toHaveAttribute(
+		'aria-current',
+		'true'
+	);
+	await expect(page).toHaveURL('/');
+});
+
 test('long names stay inside the screen', async ({ page }) => {
-	await startEditing(page);
+	await openSettings(page, 'General');
 	await page.getByLabel('Your name').fill('Bartholomew-Maximilian-Featherstonehaugh');
-	await page.getByLabel('Card name').first().fill('Everyday favourites and more');
-	await page.getByRole('button', { name: 'Done' }).tap();
+	await page.getByLabel('Your name').press('Tab');
+	await page.getByRole('button', { name: 'Close settings' }).tap();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
@@ -80,29 +92,29 @@ test('the settings sit at the side with the phone held sideways', async ({ page 
 	await page.setViewportSize({ width: 740, height: 360 });
 	await openSettings(page);
 	const panel = (await page.getByRole('complementary').boundingBox())!;
-	const last = (await page.getByRole('region', { name: 'Social' }).boundingBox())!;
+	const last = (await page.locator('.pager').boundingBox())!;
 	expect(panel.height).toBeGreaterThan(320);
 	expect(last.x + last.width).toBeLessThan(panel.x);
 });
 
-/** The page itself never scrolls (a card may, inside), and every card ends on screen. */
+/** The page itself never scrolls (the grid may, inside), and the grid ends on screen. */
 async function expectFits(page: Page, state: string) {
+	// The rows are counted again a frame or two after the screen changes size.
+	await page.waitForTimeout(100);
 	const result = await page.evaluate(() => ({
 		scrolls: [document.documentElement, document.querySelector('.page')!].some(
 			(e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1
 		),
-		cards: [...document.querySelectorAll('section[aria-label]')]
-			.map((e) => e.getBoundingClientRect())
-			.filter((box) => box.height > 0)
-			.map((box) => ({ height: Math.round(box.height), bottom: box.bottom }))
+		bottom: document.querySelector('.tiles')!.getBoundingClientRect().bottom,
+		tile: document.querySelector('.tile')!.getBoundingClientRect().height,
+		grid: document.querySelector('.tiles')!.clientHeight
 	}));
 	expect.soft(result.scrolls, `${state}: page scrolls`).toBe(false);
-	expect.soft(new Set(result.cards.map((c) => c.height)).size, `${state}: card heights`).toBe(1);
-	for (const card of result.cards) {
-		expect
-			.soft(card.bottom, `${state}: card ends on screen`)
-			.toBeLessThanOrEqual(page.viewportSize()!.height);
-	}
+	expect
+		.soft(result.bottom, `${state}: grid ends on screen`)
+		.toBeLessThanOrEqual(page.viewportSize()!.height);
+	// At least one whole row of icons shows.
+	expect.soft(result.grid, `${state}: room for icons`).toBeGreaterThanOrEqual(result.tile - 1);
 }
 
 for (const [width, height] of [
@@ -125,9 +137,6 @@ for (const [width, height] of [
 		expect(Math.abs(greeting.y - height * 0.2)).toBeLessThan(2);
 		await openSettings(page);
 		await expectFits(page, 'with settings');
-		await page.getByRole('button', { name: 'Close settings' }).tap();
-		await startEditing(page);
-		await expectFits(page, 'editing');
 	});
 }
 
@@ -141,27 +150,22 @@ for (const [width, height] of [
 	test(`leaves room around the page at ${width}x${height}`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
 		const main = (await page.getByRole('main').boundingBox())!;
-		const card = (await page.locator('.board-area > div').boundingBox())!;
+		const grid = (await page.locator('.board-area > div').boundingBox())!;
 
-		// At least 5% at each side, and open space below the cards.
+		// At least 5% at each side, and open space below the grid.
 		expect(main.x).toBeGreaterThanOrEqual(width * 0.05 - 1);
-		expect(height - card.y - card.height).toBeGreaterThanOrEqual(32);
-
-		// Lists end on a whole row.
-		const cut = await page.evaluate(() =>
-			[...document.querySelectorAll('.links')]
-				.filter((e) => e.clientHeight > 0)
-				.map((e) => e.clientHeight % e.firstElementChild!.getBoundingClientRect().height)
-				.filter((rest) => rest > 1)
-		);
-		expect(cut).toEqual([]);
+		expect(height - grid.y - grid.height).toBeGreaterThanOrEqual(32);
 	});
 }
 
-test('the card keeps its height when switching tabs on a phone', async ({ page }) => {
-	const board = page.getByRole('region', { name: 'General' });
-	const height = (await board.boundingBox())!.height;
-	await page.getByRole('button', { name: 'Social', exact: true }).tap();
-	const social = page.getByRole('region', { name: 'Social' });
-	expect((await social.boundingBox())!.height).toBe(height);
-});
+for (const [width, height] of [
+	[360, 640],
+	[740, 360]
+] as const) {
+	test(`has the cog in the bottom corner at ${width}x${height}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		const menu = (await page.getByRole('button', { name: 'Settings', exact: true }).boundingBox())!;
+		expect(width - (menu.x + menu.width)).toBeLessThanOrEqual(24);
+		expect(height - (menu.y + menu.height)).toBeLessThanOrEqual(24);
+	});
+}

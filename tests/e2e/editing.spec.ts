@@ -1,135 +1,167 @@
 import type { Page } from '@playwright/test';
-import { addBookmark, drag, expect, finishEditing, startEditing, test } from './fixtures';
+import { addBookmark, drag, expect, openSettings, test } from './fixtures';
 
-const card = (page: Page, name: string) => page.getByRole('list', { name: `${name} bookmarks` });
+const icons = (page: Page) => page.locator('a.tile-link');
+const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+const deleted = (page: Page) => page.getByText('Deleted google');
+
+async function hover(page: Page, name: string) {
+	await link(page, name).hover();
+	await page.getByRole('button', { name: `Edit ${name}` }).click();
+}
+
+/** Picks up an icon and carries it to the delete area, without letting go. */
+async function carryDown(page: Page, name: string) {
+	const box = (await link(page, name).boundingBox())!;
+	const { height } = page.viewportSize()!;
+	await page.mouse.move(box.x + box.width / 2, box.y + 20);
+	await page.mouse.down();
+	for (let step = 1; step <= 20; step++) {
+		await page.mouse.move(box.x + box.width / 2, box.y + ((height - 30 - box.y) * step) / 20);
+		await page.waitForTimeout(40);
+	}
+}
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
-	await startEditing(page);
 });
 
-test('changes the name and adds a bookmark from just an address', async ({ page }) => {
-	await page.getByLabel('Your name').fill('Ada');
-	await addBookmark(page, 'General', 'www.example.com');
-	await finishEditing(page);
+test('shows two rows to a page, with dots to turn between them', async ({ page }) => {
+	const rows = await page
+		.getByRole('list', { name: 'Bookmarks, page 1' })
+		.getByRole('listitem')
+		.evaluateAll((tiles) => new Set(tiles.map((t) => (t as HTMLElement).offsetTop)).size);
+	expect(rows).toBe(2);
+	await expect(link(page, 'google')).toBeInViewport();
+	await expect(link(page, 'telegram')).not.toBeInViewport();
 
-	await page.reload();
-	await expect(page.getByLabel('Theme Toggle')).toHaveText('Ada');
-	await expect(page.getByRole('link', { name: 'example' })).toHaveAttribute(
-		'href',
-		'https://www.example.com'
+	await page.getByRole('button', { name: 'Page 2' }).click();
+	await expect(link(page, 'telegram')).toBeInViewport();
+	await expect(link(page, 'google')).not.toBeInViewport();
+
+	await page.mouse.move(640, 400);
+	await page.mouse.wheel(-100, 0);
+	await expect(link(page, 'google')).toBeInViewport();
+});
+
+test('has an add tile the same size as the others', async ({ page }) => {
+	const last = page.locator('.tile').last();
+	await expect(last).toContainText('Add');
+	const first = (await page.locator('.tile').first().boundingBox())!;
+	const add = (await last.boundingBox())!;
+	expect([add.width, add.height]).toEqual([first.width, first.height]);
+});
+
+test('carries an icon past the side to another page', async ({ page }) => {
+	const box = (await link(page, 'google').boundingBox())!;
+	const grid = (await page.locator('.pager').boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + 20);
+	await page.mouse.down();
+	await page.mouse.move(grid.x + grid.width + 20, box.y + 20, { steps: 20 });
+	await expect(page.getByRole('button', { name: 'Page 2' })).toHaveAttribute(
+		'aria-current',
+		'true'
 	);
+	const target = (await link(page, 'zoom').boundingBox())!;
+	await page.mouse.move(target.x + target.width / 2, target.y + 20, { steps: 20 });
+	await page.waitForTimeout(400);
+	await page.mouse.up();
+	const second = page.getByRole('list', { name: 'Bookmarks, page 2' });
+	await expect(second.getByRole('link', { name: 'google' })).toBeVisible();
+	await page.reload();
+	await expect(second.getByRole('link', { name: 'google' })).toBeAttached();
+});
+
+test('adds a bookmark at the end from just an address', async ({ page }) => {
+	await addBookmark(page, 'www.example.com');
+	await expect(link(page, 'example')).toHaveAttribute('href', 'https://www.example.com');
+	await page.reload();
+	await expect(icons(page).last()).toHaveText('example');
 });
 
 test('refuses an address that is not a web address', async ({ page }) => {
-	await addBookmark(page, 'General', 'javascript:alert(1)', 'bad');
+	await addBookmark(page, 'javascript:alert(1)', 'bad');
 	await expect(page.getByRole('dialog')).toContainText('Must be a valid URL');
 });
 
-test('edits a bookmark and can move it to another card', async ({ page }) => {
-	await card(page, 'General').getByRole('listitem', { name: 'google' }).click();
-	await page.getByLabel('Name', { exact: true }).fill('search');
-	await page.getByRole('dialog').getByLabel('Card').click();
-	await page.getByRole('option', { name: 'Tech' }).click();
-	await page.getByRole('button', { name: 'Apply' }).click();
-
-	await expect(card(page, 'Tech').getByRole('listitem', { name: 'search' })).toBeVisible();
-	await expect(card(page, 'General').getByRole('listitem', { name: 'search' })).toHaveCount(0);
-});
-
-test('cancel brings back deleted bookmarks, after asking', async ({ page }) => {
-	await card(page, 'General').getByRole('listitem', { name: 'google' }).click();
+test('deletes from the editor, and can undo it', async ({ page }) => {
+	await hover(page, 'google');
 	await page.getByRole('button', { name: 'Delete' }).click();
-	await page.getByRole('toolbar').getByRole('button', { name: 'Cancel' }).click();
-	await page.getByRole('button', { name: 'Discard' }).click();
-	await expect(page.getByRole('link', { name: 'google', exact: true })).toBeVisible();
+	await expect(link(page, 'google')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(icons(page).first()).toHaveText('google');
 });
 
-test('deletes a bookmark dragged out of the lists', async ({ page }) => {
-	const items = card(page, 'General').getByRole('listitem');
-	await drag(page, items.first(), page.getByRole('heading', { level: 1 }));
-	// The drop is applied after the library's animation, which also clears the hint.
-	await expect(page.getByText('Release to delete')).toHaveCount(0);
-	await expect(items).toHaveCount(4);
-	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await finishEditing(page);
-	await expect(page.getByRole('link', { name: 'google', exact: true })).toHaveCount(0);
-});
+test('holding an icon and dragging it reorders, also across the old categories', async ({
+	page
+}) => {
+	const box = (await link(page, 'google').boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + 20);
+	await page.mouse.down();
+	await expect(page.locator('li.tile-lifted')).toHaveCount(1);
+	await page.mouse.up();
 
-test('deletes the focused bookmark with the Delete key', async ({ page }) => {
-	const items = card(page, 'General').getByRole('listitem');
-	await items.first().focus();
-	await page.keyboard.press('Delete');
-	await expect(items).toHaveCount(4);
-});
-
-test('opens the editor for a bookmark from the keyboard', async ({ page }) => {
-	await page.getByRole('button', { name: 'Edit google' }).press('Enter');
-	await expect(page.getByRole('dialog', { name: 'Edit bookmark' })).toBeVisible();
-});
-
-test('Escape leaves edit mode', async ({ page }) => {
-	await page.keyboard.press('Escape');
-	await expect(page.getByRole('toolbar')).toHaveCount(0);
-});
-
-test('reorders bookmarks by dragging', async ({ page }) => {
-	const items = card(page, 'General').getByRole('listitem');
-	await drag(page, items.nth(0), items.nth(2));
-	await expect(items.first()).toContainText('drive');
-	await expect(page.getByRole('dialog')).toHaveCount(0); // a drag is not a click
-	await finishEditing(page);
-	await expect(page.getByRole('link').first()).toHaveText('drive');
-});
-
-test('drags a bookmark to another card', async ({ page }) => {
-	const google = card(page, 'General').getByRole('listitem', { name: 'google' });
-	await drag(page, google, card(page, 'Tech').getByRole('listitem', { name: 'codepen' }));
-	await expect(card(page, 'Tech').getByRole('listitem', { name: 'google' })).toBeVisible();
-	await expect(card(page, 'General').getByRole('listitem')).toHaveCount(4);
-});
-
-test('reorders bookmarks with the keyboard', async ({ page }) => {
-	const items = card(page, 'General').getByRole('listitem');
-	await items.first().focus();
-	await page.keyboard.press('Enter');
-	await page.keyboard.press('ArrowDown');
-	await page.keyboard.press('Enter');
-	await expect(items.first()).toContainText('drive');
-});
-
-test('renames and reorders cards', async ({ page }) => {
-	await page.getByLabel('Card name').first().fill('Home');
-	await page.getByRole('button', { name: 'Move Home right' }).click();
-	await finishEditing(page);
-
+	await drag(page, icons(page).nth(0), icons(page).nth(6));
+	await expect(icons(page).nth(6)).toHaveText('google');
+	await expect(page).toHaveURL('/'); // a drag is not a click
 	await page.reload();
-	await startEditing(page);
-	await expect(page.getByLabel('Card name').nth(1)).toHaveValue('Home');
+	await expect(icons(page).nth(6)).toHaveText('google');
 });
 
-test('does not save while a name is empty', async ({ page }) => {
+test('holding an icon and letting go does not open it', async ({ page }) => {
+	const box = (await link(page, 'google').boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + 20);
+	await page.mouse.down();
+	await page.waitForTimeout(500);
+	await page.mouse.up();
+	await expect(page).toHaveURL('/');
+});
+
+test('turns red at the bottom, and dropping there deletes', async ({ page }) => {
+	await carryDown(page, 'google');
+	await expect(page.locator('.delete-overlay')).toHaveText('');
+	await expect(page.locator('.delete-overlay')).toHaveCSS('box-shadow', /220, 38, 38/);
+	await page.mouse.up();
+	await expect(link(page, 'google')).toHaveCount(0);
+	await expect(deleted(page)).toBeVisible();
+	await page.reload();
+	await expect(link(page, 'google')).toHaveCount(0);
+});
+
+test('dropping anywhere else outside the grid keeps the bookmark', async ({ page }) => {
+	await drag(page, link(page, 'google'), page.getByRole('heading', { level: 1 }));
+	await expect(page.locator('.delete-overlay')).toHaveCount(0);
+	await expect(icons(page).first()).toHaveText('google');
+});
+
+test('moves and deletes the focused bookmark with the keyboard', async ({ page }) => {
+	await link(page, 'google').focus();
+	await page.keyboard.press('Shift+ArrowRight');
+	await expect(icons(page).first()).toHaveText('drive');
+
+	await link(page, 'google').focus();
+	await page.keyboard.press('Delete');
+	await expect(link(page, 'google')).toHaveCount(0);
+});
+
+test('changes the name in settings, but not to an empty one', async ({ page }) => {
+	await openSettings(page, 'General');
+	await page.getByLabel('Your name').fill('Ada');
+	await page.getByLabel('Your name').press('Tab');
+	await page.reload();
+	await expect(page.getByLabel('Theme Toggle')).toHaveText('Ada');
+
+	await openSettings(page, 'General');
 	await page.getByLabel('Your name').fill('');
-	await page.getByRole('button', { name: 'Done' }).click();
-	await expect(page.getByRole('toolbar').getByRole('alert')).toHaveText('Username is required');
+	await page.getByLabel('Your name').press('Tab');
+	await expect(page.getByText('Username is required')).toBeVisible();
+	await expect(page.getByLabel('Theme Toggle')).toHaveText('Ada');
 });
 
-test('works on a phone-sized screen', async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 800 });
-	await page.getByRole('button', { name: 'Tech', exact: true }).click();
-	await addBookmark(page, 'Tech', 'svelte.dev');
-	await finishEditing(page);
-	await page.getByRole('button', { name: 'Tech', exact: true }).click();
-	await expect(page.getByRole('link', { name: 'svelte' })).toBeVisible();
-});
-
-test('keeps the board where it was, with the toolbar in place of search', async ({ page }) => {
-	const bar = (await page.getByRole('toolbar').boundingBox())!;
-	const heading = (await page.getByLabel('Card name').first().boundingBox())!;
-	await page.getByRole('toolbar').getByRole('button', { name: 'Cancel' }).click();
-
-	const search = (await page.getByRole('search').boundingBox())!;
-	const title = (await page.getByRole('heading', { name: 'General' }).boundingBox())!;
-	expect(bar).toEqual(search);
-	expect(Math.abs(heading.y + heading.height / 2 - (title.y + title.height / 2))).toBeLessThan(3);
+test('moving into the second row does not delete', async ({ page }) => {
+	const count = await icons(page).count();
+	await drag(page, icons(page).first(), icons(page).nth(9));
+	await expect(page.locator('.delete-overlay')).toHaveCount(0);
+	await expect(icons(page)).toHaveCount(count);
+	await expect(icons(page).nth(9)).toHaveText('google');
 });

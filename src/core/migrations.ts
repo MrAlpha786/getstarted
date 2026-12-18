@@ -71,7 +71,9 @@ function repairBookmarks(value: unknown) {
 	const items = Array.isArray(value) ? value : [];
 	const kept = items.filter(isObject).flatMap((item) => {
 		const url = repairUrl(item.url);
-		return url ? [{ id: item.id, url, label: text(item.label) || nameFromUrl(url) }] : [];
+		return url
+			? [{ id: item.id, url, label: text(item.label) || nameFromUrl(url), position: item.position }]
+			: [];
 	});
 	return { bookmarks: uniqueIds(kept), dropped: items.length - kept.length };
 }

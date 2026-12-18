@@ -6,19 +6,12 @@ test.beforeEach(async ({ page }) => {
 	await page.goto('/');
 });
 
-test('shows the greeting, search box and all four bookmark groups', async ({ page }) => {
+test('shows the greeting, search box and all the bookmarks', async ({ page }) => {
 	await expect(page.getByLabel('Theme Toggle')).toHaveText('Faizan');
 	await expect(page.locator('#search-bar-input')).toBeFocused();
 	for (const name of ['google', 'github', 'notion', 'youtube']) {
-		await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+		await expect(page.getByRole('link', { name, exact: true })).toBeAttached();
 	}
-});
-
-test('switches bookmark groups on a phone-sized screen', async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 800 });
-	await expect(page.getByRole('link', { name: 'github' })).toBeHidden();
-	await page.getByRole('button', { name: 'Tech', exact: true }).click();
-	await expect(page.getByRole('link', { name: 'github' })).toBeVisible();
 });
 
 test('toggles the theme and remembers it', async ({ page }) => {

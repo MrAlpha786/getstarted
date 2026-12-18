@@ -11,8 +11,7 @@ src/
   app/                  App.svelte (page layout) and global styles
   features/
     search/             search box and the list of search engines
-    bookmarks/          the bookmark cards on the page
-    editor/             edit mode: draft state, editable cards, bookmark dialog
+    bookmarks/          the icon grid: drag and drop, site icons, bookmark dialog
     settings/           the settings bar, backup, validation and import
     theme/              theme section: light/dark/system and color schemes (schemes.ts)
   core/                 settings schema, defaults, migrations and the settings state
@@ -29,14 +28,19 @@ for shadcn-svelte.
 
 ## Where to change things
 
-| To change                   | Edit                                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------------- |
-| A setting                   | `core/schema.ts`, `core/defaults.ts`, then `features/settings` (dialog) or `features/editor` (in place) |
-| Saved data's shape          | add a migration in `core/migrations.ts`                                                                 |
-| Search engines              | `features/search/engines.ts`                                                                            |
-| Permissions or the manifest | `wxt.config.ts`                                                                                         |
+| To change                   | Edit                                                           |
+| --------------------------- | -------------------------------------------------------------- |
+| A setting                   | `core/schema.ts`, `core/defaults.ts`, then `features/settings` |
+| Saved data's shape          | add a migration in `core/migrations.ts`                        |
+| Search engines              | `features/search/engines.ts`                                   |
+| Permissions or the manifest | `wxt.config.ts`                                                |
 
-To add a color scheme, add an entry to `src/features/theme/schemes.ts`: background, box, text and four card colors, once for light and once for dark.
+To add a color scheme, add an entry to `src/features/theme/schemes.ts`: background, box, text and four accent colors (kept for stored data; not shown at present), once for light and once for dark.
+
+Site icons (`features/bookmarks/icons.ts`) come from Chrome's local favicon cache in the Chrome extension, and otherwise from each bookmarked site, never from an online icon service, so that nobody else learns what is bookmarked. Results, including misses, are cached in `localStorage`.
+
+The settings keep bookmarks in `cards`, while the page shows them as one grid ordered by each
+bookmark's `position` (`features/bookmarks/changes.ts`).
 
 ## Rules that protect users
 

@@ -4,29 +4,23 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import * as Select from '$lib/components/ui/select';
 	import { parseBookmarkInput, type BookmarkInput } from './bookmark-input';
 
 	let {
 		open = $bindable(),
 		isNew,
 		initial,
-		cardIndex,
-		cardNames,
 		onSubmit,
 		onDelete
 	}: {
 		open: boolean;
 		isNew: boolean;
 		initial: BookmarkInput;
-		cardIndex: number;
-		cardNames: string[];
-		onSubmit: (value: BookmarkInput, cardIndex: number) => void;
+		onSubmit: (value: BookmarkInput) => void;
 		onDelete: () => void;
 	} = $props();
 
 	let form = $state<BookmarkInput>({ label: '', url: '' });
-	let card = $state('0');
 	let errors = $state<Partial<BookmarkInput>>({});
 
 	// Fill the fields each time the dialog opens.
@@ -34,7 +28,6 @@
 		if (!open) return;
 		untrack(() => {
 			form = { ...initial };
-			card = String(cardIndex);
 			errors = {};
 		});
 	});
@@ -46,7 +39,7 @@
 			errors = result.errors;
 			return;
 		}
-		onSubmit(result.value, Number(card));
+		onSubmit(result.value);
 		open = false;
 	}
 </script>
@@ -55,7 +48,7 @@
 	<Dialog.Content class="max-h-[calc(100dvh-1rem)] overflow-auto sm:max-w-md">
 		<Dialog.Header>
 			<Dialog.Title>{isNew ? 'Add bookmark' : 'Edit bookmark'}</Dialog.Title>
-			<Dialog.Description class="sr-only">Set the address, name and card.</Dialog.Description>
+			<Dialog.Description class="sr-only">Set the address and name.</Dialog.Description>
 		</Dialog.Header>
 
 		<form class="grid gap-4" onsubmit={submit} novalidate>
@@ -82,20 +75,6 @@
 					aria-invalid={!!errors.label}
 				/>
 				{#if errors.label}<p class="text-destructive text-sm">{errors.label}</p>{/if}
-			</div>
-
-			<div class="grid gap-2">
-				<Label for="bookmark-card">Card</Label>
-				<Select.Root type="single" bind:value={card}>
-					<Select.Trigger id="bookmark-card" class="w-full">
-						{cardNames[Number(card)]}
-					</Select.Trigger>
-					<Select.Content>
-						{#each cardNames as name, i (i)}
-							<Select.Item value={String(i)} label={name}>{name}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
 			</div>
 
 			<Dialog.Footer>

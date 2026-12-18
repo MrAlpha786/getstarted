@@ -1,4 +1,4 @@
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page, type Route } from '@playwright/test';
 
 export { expect };
 
@@ -8,6 +8,17 @@ export function watchErrors(page: Page, errors: string[]) {
 	page.on('pageerror', (e) => errors.push(e.message));
 }
 
+const pixel = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+	'base64'
+);
+export const siteIcons =
+	/^https?:\/\/(?!localhost).*\/(apple-touch-icon(-precomposed)?|android-chrome-192x192|favicon(-\d+x\d+)?)\.(png|svg|ico)$/;
+export const answerIcon = (route: Route) =>
+	route.request().url().endsWith('.svg')
+		? route.fulfill({ body: 'no vector icon' })
+		: route.fulfill({ contentType: 'image/png', body: pixel });
+
 export const test = base.extend<{ errorCheck: void }>({
 	errorCheck: [
 		async ({ page }, use) => {
@@ -15,6 +26,8 @@ export const test = base.extend<{ errorCheck: void }>({
 			watchErrors(page, errors);
 			// Searches must not reach real search engines.
 			await page.route(/google\.com\/search|duckduckgo\.com/, (r) => r.fulfill({ body: 'stub' }));
+			// Nor may icon requests reach real sites.
+			await page.route(siteIcons, answerIcon);
 			await use();
 			expect(errors).toEqual([]);
 		},
@@ -34,25 +47,13 @@ async function animationsFinished(page: Page) {
 }
 
 export async function openSettings(page: Page, section = 'Theme') {
-	await page.getByRole('button', { name: 'Menu' }).click();
-	await page.getByRole('menuitem', { name: 'Settings' }).click();
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
 	await page.getByRole('tab', { name: section }).click();
 	await animationsFinished(page);
 }
 
-export async function startEditing(page: Page) {
-	await page.getByRole('button', { name: 'Menu' }).click();
-	await page.getByRole('menuitem', { name: 'Edit mode' }).click();
-	await expect(page.getByRole('toolbar', { name: 'Editing' })).toBeVisible();
-}
-
-export async function finishEditing(page: Page) {
-	await page.getByRole('button', { name: 'Done' }).click();
-	await expect(page.getByRole('toolbar')).toHaveCount(0);
-}
-
-export async function addBookmark(page: Page, card: string, url: string, name = '') {
-	await page.getByRole('button', { name: `Add bookmark to ${card}` }).click();
+export async function addBookmark(page: Page, url: string, name = '') {
+	await page.getByRole('button', { name: 'Add bookmark' }).click();
 	await page.getByLabel('Address').fill(url);
 	await page.getByLabel('Name', { exact: true }).fill(name);
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
@@ -73,5 +74,7 @@ export async function drag(page: Page, from: Locator, to: Locator) {
 		);
 		await page.waitForTimeout(40);
 	}
+	// The library looks at the pointer a few times a second, so rest before letting go.
+	await page.waitForTimeout(300);
 	await page.mouse.up();
 }

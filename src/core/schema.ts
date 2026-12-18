@@ -7,7 +7,9 @@ z.config({ jitless: true });
 export const bookmarkSchema = z.object({
 	id: z.number(),
 	label: z.string().min(1, 'Label is required'),
-	url: z.url('Must be a valid URL')
+	url: z.url('Must be a valid URL'),
+	/** Place in the grid. Bookmarks without one follow, in the order they are stored. */
+	position: z.number().optional().catch(undefined)
 });
 
 export const cardSchema = z.object({
@@ -17,6 +19,9 @@ export const cardSchema = z.object({
 });
 
 export const themeSettingSchema = z.enum(['light', 'dark', 'system']);
+
+export const iconShapes = ['none', 'circle', 'squircle', 'rounded', 'square', 'teardrop'] as const;
+export const iconSizes = ['small', 'medium', 'large'] as const;
 
 const color = z.string().regex(/^#[0-9a-f]{6}$/i, 'Must be a colour like #1a2b3c');
 
@@ -40,6 +45,8 @@ export const userConfigSchema = z.object({
 	theme: themeSettingSchema.default('system'),
 	colorScheme: z.string().default('gruvbox'),
 	customScheme: schemeSchema.optional(),
+	iconShape: z.enum(iconShapes).default('none').catch('none'),
+	iconSize: z.enum(iconSizes).default('medium').catch('medium'),
 	cards: z.array(cardSchema)
 });
 

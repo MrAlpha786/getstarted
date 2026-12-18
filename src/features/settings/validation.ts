@@ -8,9 +8,3 @@ export function validateSettings(config: UserConfig): FieldErrors {
 	if (result.success) return {};
 	return Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]));
 }
-
-/** Index of the first card with an error, so the editor can open it. */
-export function firstInvalidCard(errors: FieldErrors): number | undefined {
-	const path = Object.keys(errors).find((key) => key.startsWith('cards.'));
-	return path ? Number(path.split('.')[1]) : undefined;
-}

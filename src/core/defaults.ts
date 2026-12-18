@@ -8,6 +8,8 @@ const defaultConfig: UserConfig = {
 	searchEngine: 'google',
 	theme: 'system',
 	colorScheme: 'gruvbox',
+	iconShape: 'none',
+	iconSize: 'medium',
 	cards: [
 		{
 			id: 0,

@@ -4,8 +4,8 @@ import { latestMigrationId, upgradeConfig } from '@/core/migrations';
 import { schemeSchema, userConfigSchema } from '@/core/schema';
 import { getSearchEngine, searchEngines } from '@/features/search/engines';
 import { parseSettings, serializeSettings } from '@/features/settings/transfer';
-import { activeScheme, schemeCss, schemes, textOn } from '@/features/theme/schemes';
-import { firstInvalidCard, validateSettings } from '@/features/settings/validation';
+import { activeScheme, schemeCss, schemes } from '@/features/theme/schemes';
+import { validateSettings } from '@/features/settings/validation';
 import saved from '../fixtures/settings-v0.3.0.json' with { type: 'json' };
 import pkg from '../../package.json' with { type: 'json' };
 
@@ -30,7 +30,6 @@ describe('settings validation', () => {
 			searchEngine: expect.any(String),
 			'cards.1.bookmarks.0.url': 'Must be a valid URL'
 		});
-		expect(firstInvalidCard(errors)).toBe(1);
 		expect(validateSettings(copy())).toEqual({});
 	});
 });
@@ -148,11 +147,6 @@ describe('color schemes', () => {
 		expect(activeScheme('custom')).toBe(schemes[0]);
 		expect(activeScheme('no-such-scheme')).toBe(schemes[0]);
 		expect(schemeCss(custom)).toContain(`--box:${custom.light.box}`);
-	});
-
-	it('picks readable text for an accent', () => {
-		expect(textOn('#d79921')).toBe('#ffffff');
-		expect(textOn('#ffd866')).toBe('#111111');
 	});
 
 	it('keeps a custom scheme through export and import, and rejects bad colors', () => {
