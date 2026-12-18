@@ -67,7 +67,9 @@ test('the Chrome extension keeps v0.3.0 data and uses the browser search', async
 		await page.getByLabel('Your name').press('Tab');
 		await expect(page.getByLabel('Theme Toggle')).toHaveText('Ada');
 		const stored = await page.evaluate(() => chrome.storage.sync.get('userConfig'));
-		expect(stored.userConfig).toMatchObject({ userName: 'Ada', migrationId: saved.migrationId });
+		expect(stored.userConfig).toMatchObject({
+			widgets: { greeting: { config: { name: 'Ada' } } }
+		});
 
 		expect(errors).toEqual([]);
 	} finally {

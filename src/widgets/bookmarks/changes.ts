@@ -1,5 +1,5 @@
-import type { Card } from '@/core/schema';
 import type { BookmarkInput } from './bookmark-input';
+import type { Card } from './model';
 
 /*
  * The page shows one grid, while the settings keep bookmarks in cards, as every version has.

@@ -1,5 +1,10 @@
 import { browser } from 'wxt/browser';
-import type { SearchEngine } from '@/features/search/engines';
+
+export interface SearchEngine {
+	id: string;
+	name: string;
+	url: string;
+}
 
 /**
  * True when the browser's own default search can be used (the Chrome extension, which has the

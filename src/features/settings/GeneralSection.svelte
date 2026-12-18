@@ -1,32 +1,25 @@
 <script lang="ts">
-	import { userConfig } from '@/core/config.svelte';
-	import { hasBrowserSearch } from '@/platform/search';
-	import IconSettings from './IconSettings.svelte';
-	import PageSettings from './PageSettings.svelte';
-	import { saveSettings } from './save.svelte';
-	import SearchEngineField from './SearchEngineField.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { arrange } from '@/features/grid/arrange.svelte';
+	import { getWidgetSettings } from '@/features/grid/context';
+	import { settingsPanel } from './panel.svelte';
 
-	let saveError = $state('');
-
-	async function setSearchEngine(searchEngine: string) {
-		saveError = await saveSettings({ searchEngine });
-	}
+	const settings = getWidgetSettings();
 </script>
 
 <div class="grid gap-6">
-	<PageSettings />
-	<IconSettings />
+	<Button
+		variant="outline"
+		onclick={() => {
+			settingsPanel.open = false;
+			arrange.active = true;
+		}}
+	>
+		Arrange widgets
+	</Button>
 
-	{#if hasBrowserSearch()}
-		<p class="text-sm">Search uses your browser's default search engine.</p>
-	{:else}
-		<SearchEngineField
-			bind:value={() => userConfig.value.searchEngine, setSearchEngine}
-			error={saveError}
-		/>
-	{/if}
-
-	<p class="text-muted-foreground text-sm">
-		Hold an icon to drag it: to a new place, or to the bottom of the screen to delete it.
-	</p>
+	<!-- Widgets bring their own settings. -->
+	{#each settings as entry (entry.id)}
+		<entry.component id={entry.id} />
+	{/each}
 </div>

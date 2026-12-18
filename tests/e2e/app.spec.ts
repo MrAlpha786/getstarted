@@ -38,9 +38,9 @@ test('exports settings and imports them again', async ({ page }) => {
 	const download = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Export' }).click();
 	const file = JSON.parse(await readFile(await (await download).path(), 'utf8'));
-	expect(file.config.cards).toHaveLength(4);
+	expect(file.config.widgets.bookmarks.config.cards).toHaveLength(4);
 
-	file.config.userName = 'Imported';
+	file.config.widgets.greeting.config.name = 'Imported';
 	await page.locator('input[type="file"]').setInputFiles({
 		name: 'settings.json',
 		mimeType: 'application/json',
@@ -105,4 +105,24 @@ test('opens settings stored by the first releases, and imports their files', asy
 	});
 	await expect(page.getByRole('status')).toContainText('Skipped 1 bookmark');
 	await expect(page.getByRole('link', { name: 'svelte' })).toBeVisible();
+});
+
+test('carries the light or dark choice in the exported file', async ({ page }) => {
+	const html = page.locator('html');
+	await page.getByLabel('Theme Toggle').click();
+	await expect(html).toHaveAttribute('data-theme', 'dark');
+
+	await openSettings(page, 'Backup');
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export' }).click();
+	const path = await (await download).path();
+
+	await page.getByLabel('Theme Toggle').click();
+	await expect(html).toHaveAttribute('data-theme', 'light');
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'settings.json',
+		mimeType: 'application/json',
+		buffer: await readFile(path)
+	});
+	await expect(html).toHaveAttribute('data-theme', 'dark');
 });

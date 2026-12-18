@@ -1,13 +1,16 @@
 <script lang="ts">
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import { userConfig } from '@/core/config.svelte';
-	import { iconShapes, iconSizes, type UserConfig } from '@/core/schema';
-	import { saveSettings } from './save.svelte';
+	import { widgetState } from '@/core/widget-state.svelte';
+	import config from './config';
+	import { iconShapes, iconSizes } from './model';
+
+	const store = widgetState(config);
+	type Config = typeof store.value;
 
 	let error = $state('');
 
-	async function save(changes: Partial<UserConfig>) {
-		error = await saveSettings(changes);
+	async function save(changes: Partial<Config>) {
+		error = await store.save(changes);
 	}
 </script>
 
@@ -19,8 +22,8 @@
 		variant="outline"
 		spacing={2}
 		bind:value={
-			() => userConfig.value.iconShape,
-			(value) => value && save({ iconShape: value as UserConfig['iconShape'] })
+			() => store.value.iconShape,
+			(value) => value && save({ iconShape: value as Config['iconShape'] })
 		}
 		aria-label="Icon shape"
 		class="grid w-full grid-cols-3"
@@ -40,8 +43,8 @@
 		type="single"
 		variant="outline"
 		bind:value={
-			() => userConfig.value.iconSize,
-			(value) => value && save({ iconSize: value as UserConfig['iconSize'] })
+			() => store.value.iconSize,
+			(value) => value && save({ iconSize: value as Config['iconSize'] })
 		}
 		aria-label="Icon size"
 		class="grid w-full grid-cols-3"
@@ -55,3 +58,6 @@
 		<p role="alert" class="text-destructive text-sm">{error}</p>
 	{/if}
 </div>
+<p class="text-muted-foreground text-sm">
+	Hold an icon to drag it: to a new place, or to the bottom of the screen to delete it.
+</p>

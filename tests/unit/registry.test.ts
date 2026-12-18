@@ -1,0 +1,42 @@
+import type { Component } from 'svelte';
+import { describe, expect, it } from 'vitest';
+import { defineWidget, type WidgetDefinition } from '@/features/grid/define';
+import { createRegistry } from '@/features/grid/registry';
+import { widgetConfigs } from '@/widgets/configs';
+import { registry } from '@/widgets/registry';
+
+const component = {} as Component;
+const widget = (id: string, changes: Partial<WidgetDefinition> = {}) =>
+	defineWidget({
+		id,
+		name: id,
+		component,
+		size: { minW: 2, maxW: 4, minH: 2, maxH: 4 },
+		place: () => ({ x: 0, y: 0, w: 2, h: 2 }),
+		order: 1,
+		...changes
+	});
+
+describe('widget registry', () => {
+	it('registers every folder in src/widgets, each with its settings declared', () => {
+		const folders = Object.keys(import.meta.glob('../../src/widgets/*/widget.ts'));
+		const ids = folders.map((path) => path.split('/').at(-2)!).sort();
+		expect(registry.errors).toEqual([]);
+		expect(registry.widgets.map((w) => w.id).sort()).toEqual(ids);
+		expect(widgetConfigs.map((c) => c.id).sort()).toEqual(ids);
+		for (const { schema, defaults } of widgetConfigs) {
+			expect(schema.safeParse(defaults).success).toBe(true);
+		}
+	});
+
+	it('leaves out what is wrong and keeps the rest', () => {
+		const list = createRegistry();
+		list.add(widget('clock'));
+		list.add(widget('clock'));
+		list.add(widget('Bad Id'));
+		list.add(widget('wide', { size: { minW: 9, maxW: 9, minH: 1, maxH: 1 } }));
+		list.add(widget('upside', { size: { minW: 3, maxW: 2, minH: 1, maxH: 1 } }));
+		expect(list.widgets.map((w) => w.id)).toEqual(['clock']);
+		expect(list.errors).toHaveLength(4);
+	});
+});

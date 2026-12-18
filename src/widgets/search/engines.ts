@@ -1,8 +1,4 @@
-export interface SearchEngine {
-	id: string;
-	name: string;
-	url: string;
-}
+import type { SearchEngine } from '@/platform/search';
 
 const google: SearchEngine = {
 	id: 'google',

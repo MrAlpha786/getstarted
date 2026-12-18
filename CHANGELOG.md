@@ -6,6 +6,10 @@
 
 - Bookmarks are one grid of site icons with names, two rows to a page, ending in an Add tile.
   Swipe, use the wheel or the dots to turn pages.
+- Arrange the greeting, search box and bookmarks on a grid of dots (Settings, Arrange widgets):
+  move them, resize them by their handles. Wide and tall screens each keep their own layout.
+- Each widget is one folder with its own code and settings (docs/WIDGETS.md). The settings file
+  holds an entry per widget; files from earlier versions still import.
 - Choose the shape of the icons (circle, squircle and others) and their size.
 - The Chrome extension takes icons from Chrome's own icon cache (new "favicon" permission), and
   remembers what it found.

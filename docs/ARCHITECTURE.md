@@ -10,10 +10,13 @@ src/
   entrypoints/newtab/   HTML page and startup code (WXT's entrypoint, also the web build's root)
   app/                  App.svelte (page layout) and global styles
   features/
-    search/             search box and the list of search engines
-    bookmarks/          the icon grid: drag and drop, site icons, bookmark dialog
-    settings/           the settings bar, backup, validation and import
+    grid/               the screen's grid: where widgets sit, and arranging them (layout.ts)
+    settings/           the settings bar and backup
     theme/              theme section: light/dark/system and color schemes (schemes.ts)
+  widgets/              one folder per widget with all of its code (docs/WIDGETS.md)
+    bookmarks/          the icon grid: drag and drop, site icons, bookmark dialog
+    greeting/           the greeting and your name
+    search/             search box and the list of search engines
   core/                 settings schema, defaults, migrations and the settings state
   platform/             everything that differs between extension and web: storage, search
   components/           shared components of our own
@@ -23,24 +26,26 @@ tests/unit/             Vitest
 tests/e2e/              Playwright, against the built web page and extension
 ```
 
-Imports go one way: `app` → `features` → `core` → `platform`. Use `@/` for `src/`; `$lib/` is
+Imports go one way: `app` → `widgets` → `features` → `core` → `platform`. The one exception: `core`
+builds the settings from each widget's `config.ts`. Use `@/` for `src/`; `$lib/` is
 for shadcn-svelte.
 
 ## Where to change things
 
-| To change                   | Edit                                                           |
-| --------------------------- | -------------------------------------------------------------- |
-| A setting                   | `core/schema.ts`, `core/defaults.ts`, then `features/settings` |
-| Saved data's shape          | add a migration in `core/migrations.ts`                        |
-| Search engines              | `features/search/engines.ts`                                   |
-| Permissions or the manifest | `wxt.config.ts`                                                |
+| To change                   | Edit                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| A setting                   | a widget's `config.ts`; for the whole page, `core/schema.ts` and `core/defaults.ts` |
+| A new widget                | a new folder in `src/widgets` (docs/WIDGETS.md)                                     |
+| Saved data's shape          | add a migration in `core/migrations.ts`                                             |
+| Search engines              | `widgets/search/engines.ts`                                                         |
+| Permissions or the manifest | `wxt.config.ts`                                                                     |
 
 To add a color scheme, add an entry to `src/features/theme/schemes.ts`: background, box, text and four accent colors (kept for stored data; not shown at present), once for light and once for dark.
 
-Site icons (`features/bookmarks/icons.ts`) come from Chrome's local favicon cache in the Chrome extension, and otherwise from each bookmarked site, never from an online icon service, so that nobody else learns what is bookmarked. Results, including misses, are cached in `localStorage`.
+Site icons (`widgets/bookmarks/icons.ts`) come from Chrome's local favicon cache in the Chrome extension, and otherwise from each bookmarked site, never from an online icon service, so that nobody else learns what is bookmarked. Results, including misses, are cached in `localStorage`.
 
-The settings keep bookmarks in `cards`, while the page shows them as one grid ordered by each
-bookmark's `position` (`features/bookmarks/changes.ts`).
+The bookmarks widget keeps them in `cards`, while the page shows them as one grid ordered by each
+bookmark's `position` (`widgets/bookmarks/changes.ts`).
 
 ## Rules that protect users
 

@@ -162,8 +162,6 @@ body,
  */
 .page {
 	--page-h: 100dvh;
-	--icon-scale: 1;
-	--icon: calc(clamp(1.75rem, calc(var(--page-h) * 0.065), 2.75rem) * var(--icon-scale));
 	@apply h-dvh overflow-hidden;
 }
 
@@ -181,34 +179,62 @@ body,
 }
 
 /* Open space under the grid, so that it never runs to the bottom of the screen. */
-.board-area {
-	padding-bottom: clamp(var(--edge), calc(var(--page-h) * 0.1), 2.5rem);
+/* What is inside a widget sizes itself to the widget. */
+.widget {
+	@apply flex h-full w-full flex-col justify-center;
+	container-type: size;
 }
 
-/* An upright phone with the settings sheet open has no height to spare. */
-.page.with-settings .board-area {
-	padding-bottom: var(--edge);
-}
-
-@media (min-width: 64rem), (max-height: 500px) and (orientation: landscape) {
-	.page.with-settings .board-area {
-		padding-bottom: clamp(var(--edge), calc(var(--page-h) * 0.1), 2.5rem);
-	}
-}
-
-.greeting {
-	font-size: clamp(1.5rem, calc(var(--page-h) * 0.06), 2.25rem);
-	line-height: 1.2;
-}
-
-/* The search box, or the edit toolbar in its place. */
 .topbar {
-	height: clamp(2.25rem, calc(var(--page-h) * 0.08), 50px);
-	margin-block: clamp(0.5rem, calc(var(--page-h) * 0.05), 2rem);
+	height: min(100cqh, clamp(2rem, 72cqh, 4rem));
 	flex-shrink: 0;
 }
 
+/* Handles to resize a widget by, one on each side, like Android's. */
+.widget-handle {
+	@apply absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center;
+	touch-action: none;
+}
+
+.widget-handle::after {
+	@apply bg-foreground size-3 rounded-full;
+	content: '';
+}
+
+.widget-handle[data-side='left'],
+.widget-handle[data-side='right'] {
+	top: 50%;
+	cursor: ew-resize;
+}
+
+.widget-handle[data-side='top'],
+.widget-handle[data-side='bottom'] {
+	left: 50%;
+	cursor: ns-resize;
+}
+
+.widget-handle[data-side='left'] {
+	left: -1px;
+}
+
+.widget-handle[data-side='right'] {
+	left: calc(100% + 1px);
+}
+
+.widget-handle[data-side='top'] {
+	top: -1px;
+}
+
+.widget-handle[data-side='bottom'] {
+	top: calc(100% + 1px);
+}
+
 /* Bookmarks: one grid of site icons, with nothing behind them. */
+.pager {
+	--icon-scale: 1;
+	--icon: calc(clamp(1.75rem, calc(var(--page-h) * 0.065), 2.75rem) * var(--icon-scale));
+}
+
 .tiles {
 	@apply flex flex-wrap content-start gap-1 overflow-hidden;
 }
@@ -268,11 +294,11 @@ body,
 	--icon: 1.75rem;
 }
 
-.page[data-icon-size='small'] {
+.pager[data-icon-size='small'] {
 	--icon-scale: 0.8;
 }
 
-.page[data-icon-size='large'] {
+.pager[data-icon-size='large'] {
 	--icon-scale: 1.3;
 }
 

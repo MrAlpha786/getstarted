@@ -9,8 +9,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Carousel from '$lib/components/ui/carousel';
 	import type { CarouselAPI } from '$lib/components/ui/carousel/context';
-	import { userConfig } from '@/core/config.svelte';
-	import type { Bookmark, Card, UserConfig } from '@/core/schema';
+	import { widgetState } from '@/core/widget-state.svelte';
 	import BookmarkDialog from './BookmarkDialog.svelte';
 	import type { BookmarkInput } from './bookmark-input';
 	import {
@@ -21,9 +20,12 @@
 		restoreBookmark,
 		setOrder
 	} from './changes';
+	import config from './config';
 	import Favicon from './Favicon.svelte';
+	import type { Bookmark, Card } from './model';
 
-	let { cards }: { cards: Card[] } = $props();
+	const store = widgetState(config);
+	const cards = $derived(store.value.cards);
 
 	const flipDurationMs = 150;
 	/** How long to hold an icon before it is picked up. */
@@ -43,9 +45,10 @@
 	let width = $state(0);
 	let height = $state(0);
 	let tileHeight = $state(0);
-	let innerWidth = $state(0);
 	const perRow = $derived(
-		innerWidth < 640 ? 4 : Math.min(Math.max(Math.floor((width + GAP) / (96 + GAP)), 1), 8)
+		width < 420
+			? Math.min(Math.max(Math.floor(width / 70), 2), 4)
+			: Math.min(Math.floor((width + GAP) / (76 + GAP)), 8)
 	);
 	const rows = $derived(
 		tileHeight
@@ -105,16 +108,13 @@
 
 	/** Returns whether the change was saved. */
 	async function save(change: (cards: Card[]) => void) {
-		const config = $state.snapshot(userConfig.value) as UserConfig;
-		change(config.cards);
-		try {
-			await userConfig.save(config);
-			return true;
-		} catch (reason) {
-			pages = stored();
-			toast.error(`Could not save your changes: ${(reason as Error).message}`);
-			return false;
-		}
+		const { cards } = store.copy();
+		change(cards);
+		const error = await store.save({ cards });
+		if (!error) return true;
+		pages = stored();
+		toast.error(error);
+		return false;
 	}
 
 	async function submit(value: BookmarkInput) {
@@ -287,7 +287,7 @@
 
 	// The dragged copy hangs outside the page, so it has to bring its shape and size along.
 	function dressCopy(copy?: HTMLElement) {
-		const page = document.querySelector<HTMLElement>('.page');
+		const page = document.querySelector<HTMLElement>('.pager');
 		if (!copy || !page) return;
 		copy.dataset.iconShape = page.dataset.iconShape;
 		copy.style.setProperty('--icon', getComputedStyle(page).getPropertyValue('--icon'));
@@ -299,7 +299,6 @@
 </script>
 
 <svelte:window
-	bind:innerWidth
 	bind:innerHeight
 	onclickcapture={onClick}
 	onmousemove={track}
@@ -313,6 +312,8 @@
 	bind:clientWidth={width}
 	bind:clientHeight={height}
 	class="pager flex min-h-0 w-full flex-1 flex-col overflow-hidden"
+	data-icon-shape={store.value.iconShape}
+	data-icon-size={store.value.iconSize}
 	role="group"
 	aria-label="Bookmarks"
 	style:--per-row={perRow}
