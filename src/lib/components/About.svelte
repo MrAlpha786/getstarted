@@ -2,7 +2,7 @@
 	import Button from './ui/button/button.svelte';
 	import * as Collapsible from '$lib/components/ui/collapsible/index.js';
 	import support_me from '../../assets/images/support_me_on_kofi_dark.webp';
-	import Twitter from '@lucide/svelte/icons/twitter';
+	import Twitter from './icons/Twitter.svelte';
 	import Globe from '@lucide/svelte/icons/globe';
 	import AtSign from '@lucide/svelte/icons/at-sign';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -36,11 +36,10 @@
 	<section>
 		<h2 class="text-foreground text-base font-semibold">Meet the Creator</h2>
 		<p class="mt-1">
-			GetStarted is handcrafted by <strong
-				><Button href="https://mfaizan.com" variant="link" class="px-0">Muhammad Faizan</Button
-				></strong
-			>, a developer focused on privacy-first, user-centered web tools that make everyday workflows
-			simpler and cleaner.
+			GetStarted is handcrafted by <strong>
+				<Button href="https://mfaizan.com" variant="link" class="px-0">Muhammad Faizan</Button>
+			</strong>, a developer focused on privacy-first, user-centered web tools that make everyday
+			workflows simpler and cleaner.
 		</p>
 		<p class="mt-1">
 			If you enjoy using GetStarted, consider sharing it, sending feedback, or supporting the
@@ -52,22 +51,28 @@
 				<Globe class="size-4" /><span>Website:</span><Button
 					href="https://mfaizan.com"
 					variant="link"
-					class="px-0">mfaizan.com</Button
+					class="px-0"
 				>
+					mfaizan.com
+				</Button>
 			</li>
 			<li class="flex items-center gap-1">
 				<Twitter class="size-4" /><span>Twitter/X:</span><Button
 					href="https://x.com/mfaizanx"
 					variant="link"
-					class="px-0">@mfaizanx</Button
+					class="px-0"
 				>
+					@mfaizanx
+				</Button>
 			</li>
 			<li class="flex items-center gap-1">
 				<AtSign class="size-4" /><span>Email:</span><Button
 					href="mailto:findme@mfaizan.com"
 					variant="link"
-					class="px-0">findme@mfaizan.com</Button
+					class="px-0"
 				>
+					findme@mfaizan.com
+				</Button>
 			</li>
 		</ul>
 

@@ -31,8 +31,10 @@
 			<button
 				class="text-base-100 bg-base-content cursor-pointer rounded-full px-4"
 				onclick={toggleTheme}
-				aria-label="Theme Toggle">{config.userName}</button
+				aria-label="Theme Toggle"
 			>
+				{config.userName}
+			</button>
 		</h1>
 
 		<Search searchEngine={getSearchEngineById(config.searchEngine)} />

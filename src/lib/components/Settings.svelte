@@ -62,9 +62,9 @@
 		}
 	}}
 >
-	<Sheet.Trigger aria-label="Open Settings" class="fixed right-4 bottom-4 md:right-8 md:bottom-8"
-		><Cog class="text-gray-400 transition hover:rotate-45 hover:text-current" /></Sheet.Trigger
-	>
+	<Sheet.Trigger aria-label="Open Settings" class="fixed right-4 bottom-4 md:right-8 md:bottom-8">
+		<Cog class="text-gray-400 transition hover:rotate-45 hover:text-current" />
+	</Sheet.Trigger>
 	<Sheet.Content
 		onCloseAutoFocus={(e) => {
 			e.preventDefault();

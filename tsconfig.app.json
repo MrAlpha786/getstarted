@@ -1,5 +1,7 @@
 {
 	"extends": "@tsconfig/svelte/tsconfig.json",
+	// TypeScript 7 needs this to type-check .svelte files.
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
 	"compilerOptions": {
 		"target": "ES2022",
 		"useDefineForClassFields": true,
@@ -15,7 +17,8 @@
 		"checkJs": true,
 		"isolatedModules": true,
 		"moduleDetection": "force",
-		"baseUrl": ".",
+		// TypeScript 6 no longer loads every @types package automatically.
+		"types": ["svelte", "vite/client", "chrome", "firefox-webext-browser"],
 		"paths": {
 			"$lib": ["./src/lib"],
 			"$lib/*": ["./src/lib/*"]

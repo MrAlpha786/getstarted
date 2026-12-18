@@ -14,7 +14,7 @@ export function getStorageAPI<T>(storageKey: string): StorageAPI<T> {
 		return {
 			get: async (key: string) => {
 				const result = await browser.storage.sync.get(key);
-				return result[key] ?? null;
+				return (result[key] as T | undefined) ?? null;
 			},
 			set: async (key: string, value: T) => {
 				await browser.storage.sync.set({ [key]: value });
@@ -23,7 +23,10 @@ export function getStorageAPI<T>(storageKey: string): StorageAPI<T> {
 				browser.storage.onChanged.addListener((changes, areaName) => {
 					if (areaName === 'sync' && changes[storageKey]) {
 						const change = changes[storageKey];
-						callback(change.newValue ?? null, change.oldValue ?? null);
+						callback(
+							(change.newValue as T | undefined) ?? null,
+							(change.oldValue as T | undefined) ?? null
+						);
 					}
 				});
 			}
@@ -47,7 +50,10 @@ export function getStorageAPI<T>(storageKey: string): StorageAPI<T> {
 				chrome.storage.onChanged.addListener((changes, areaName) => {
 					if (areaName === 'sync' && changes[storageKey]) {
 						const change = changes[storageKey];
-						callback(change.newValue ?? null, change.oldValue ?? null);
+						callback(
+							(change.newValue as T | undefined) ?? null,
+							(change.oldValue as T | undefined) ?? null
+						);
 					}
 				});
 			}

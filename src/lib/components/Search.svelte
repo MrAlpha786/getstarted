@@ -1,17 +1,20 @@
 <script lang="ts">
 	import type { SearchEngine } from '$lib/types/user-config';
-	import { isFirefox } from '$lib/utils/browser';
+	import { hasBrowserSearch } from '$lib/utils/browser';
 
 	const { searchEngine }: { searchEngine: SearchEngine } = $props();
 
+	// Without the browser's own search we open the configured search engine's URL instead.
+	const useBrowserSearch = hasBrowserSearch();
+
 	let searchValue = $state('');
-	let placeholder = $derived(`Search ${isFirefox() ? searchEngine.name : ''}...`);
+	let placeholder = $derived(`Search ${useBrowserSearch ? '' : searchEngine.name}...`);
 	let searchIsEmpty = $derived(searchValue.trim() == '');
 
 	function performSearch(e: Event) {
 		e.preventDefault();
 		if (!searchValue) return;
-		if (!isFirefox()) window.chrome.search.query({ text: searchValue });
+		if (useBrowserSearch) window.chrome.search.query({ text: searchValue });
 		else window.open(searchEngine.url + encodeURIComponent(searchValue), '_self');
 	}
 
