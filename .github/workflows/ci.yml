@@ -1,0 +1,13 @@
+name: CI
+
+on:
+  push:
+    branches: ['main', 'local-main']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/verify.yml

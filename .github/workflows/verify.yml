@@ -1,0 +1,36 @@
+name: Verify and package
+
+# Called by ci.yml and release.yml, so that releases are built exactly like every other commit.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run verify
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+
+  package:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm run zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension-zips
+          path: .output/*.zip
+          include-hidden-files: true # .output is a hidden folder
+          if-no-files-found: error
