@@ -64,9 +64,9 @@ This extension works across Chrome, Firefox, and Safari. Your settings are autom
 
 1. Go to [Latest Release](https://github.com/mralpha786/getstarted/releases/latest)
 2. Download the `.zip` for your browser:
-   - `getstarted-*-chrome.zip`
-   - `getstarted-*-firefox.zip`
-   - `getstarted-*-safari.zip`
+   - `GetStarted-v*-chrome.zip`
+   - `GetStarted-v*-firefox.zip`
+   - `GetStarted-v*-safari.zip`
 3. Unzip and follow your browser’s guide to install unpacked extensions:
 
 #### Chrome
@@ -90,49 +90,25 @@ This extension works across Chrome, Firefox, and Safari. Your settings are autom
 
 ## 🛠️ Development
 
-### Requirements
-
-- Nodejs (v26)
-- pnpm (v12.30.1)
-
-### Initial setup
+Requirements: Node.js 26 and pnpm 12.
 
 ```bash
 pnpm install
+pnpm dev          # opens a browser with the extension loaded and hot reload
+pnpm dev:firefox  # the same in Firefox
+pnpm dev:web      # the web version only
 ```
 
-### To test in development
+| Command          | What it does                                      |
+| ---------------- | ------------------------------------------------- |
+| `pnpm verify`    | Type check, lint, unit tests and browser tests    |
+| `pnpm zip`       | Zips for Chrome, Firefox and Safari in `.output/` |
+| `pnpm build`     | Unpacked Chrome extension in `.output/chrome-mv3` |
+| `pnpm build:web` | Website in `dist/web`                             |
 
-```bash
-pnpm run dev
-```
+Before the first `pnpm verify`, run `pnpm exec playwright install chromium`.
 
-### Running the tests
-
-```bash
-pnpm exec playwright install chromium # once
-pnpm run verify
-```
-
-`verify` runs the type check, linting, unit tests and browser tests. Run it after upgrading dependencies.
-
-The screenshot tests compare against images in `tests/e2e/visual.spec.ts-snapshots` and are skipped in CI. After an intended visual change, run `pnpm run test:update-screenshots` and review the new images.
-
-### To test as an extension
-
-```bash
-pnpm run build
-pnpm run bundle firefox
-```
-
-- Build will be in `/dist` and a zipped version will be in `/artifects`.
-- Follow the [Manual Installation Instruction](#manual-installation-for-testing-purposes)
-
-> [!Caution]
-> `/dist` is hardcoded as the default build location. A lot of scripts (e.g. `npm run bundle`) check for files in this directory.
-
-> [!Note]
-> `pnpm run bundle` require `chrome`, `firefox`, or `safari` as a required argument.
+See [the architecture guide](docs/ARCHITECTURE.md) for the layout of the code and how to release.
 
 # Contributions
 
