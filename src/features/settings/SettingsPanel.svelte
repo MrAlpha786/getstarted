@@ -21,6 +21,7 @@
 
 	function close() {
 		settingsPanel.open = false;
+		settingsPanel.widget = null;
 		// Not on touch screens, where focusing the search box brings up the keyboard.
 		if (matchMedia('(pointer: fine)').matches) {
 			requestAnimationFrame(() => document.getElementById('search-bar-input')?.focus());

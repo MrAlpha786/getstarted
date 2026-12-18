@@ -1,9 +1,8 @@
-import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import defaultConfig from '@/core/defaults';
 import { upgradeConfig } from '@/core/migrations';
 import type { Rect } from '@/core/schema';
-import { defineWidget } from '@/features/grid/define';
+import { defineWidget, type ComponentLoader } from '@/features/grid/define';
 import { fit, GRID, isFree, placeWidgets, resize, screenFor } from '@/features/grid/layout';
 import { registry } from '@/widgets/registry';
 
@@ -15,7 +14,7 @@ const extra = (id: string, place: Rect, size = { minW: 2, maxW: 4, minH: 2, maxH
 	defineWidget({
 		id,
 		name: id,
-		component: {} as Component,
+		component: (() => new Promise(() => {})) as ComponentLoader,
 		size,
 		place: () => place,
 		order: 99
@@ -75,6 +74,14 @@ describe('widget layout', () => {
 		);
 		expect(rects.search).toEqual(search);
 		expect(isFree(rects, 'added', rects.added!)).toBe(true);
+	});
+
+	it('does not put a returning widget over one moved into its place', () => {
+		const rect = { x: 0, y: 0, w: 4, h: 2 };
+		const at = { layout: { landscape: rect } };
+		const rects = placeWidgets(widgets, { greeting: at, search: at }, screen);
+		expect(rects.greeting).toEqual(rect);
+		expect(isFree(rects, 'search', rects.search!)).toBe(true);
 	});
 
 	it('leaves out a widget there is no room for', () => {

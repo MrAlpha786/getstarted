@@ -1,7 +1,7 @@
 /* eslint-disable no-empty-pattern -- Playwright requires a destructured first argument. */
 import path from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
-import { answerIcon, openSettings, siteIcons, watchErrors } from './fixtures';
+import { answerIcon, openSettings, siteIcons, watchErrors, openWidgetSettings } from './fixtures';
 import saved from '../fixtures/settings-v0.3.0.json' with { type: 'json' };
 
 test('the Chrome extension keeps v0.3.0 data and uses the browser search', async ({}, testInfo) => {
@@ -58,11 +58,16 @@ test('the Chrome extension keeps v0.3.0 data and uses the browser search', async
 			);
 		}).toPass();
 
+		// The picture itself is kept, in the extension's storage.
+		const { siteIcons: icons } = await page.evaluate(() => chrome.storage.local.get('siteIcons'));
+		expect(JSON.stringify(icons)).toContain('data:image/png');
+		expect(await page.evaluate(() => localStorage.getItem('siteIcons'))).toBeNull();
+
 		await openSettings(page);
 		await expect(page.locator('#search-engine')).toHaveCount(0);
 		await page.keyboard.press('Escape');
 
-		await openSettings(page, 'General');
+		await openWidgetSettings(page, 'Greeting');
 		await page.getByLabel('Your name').fill('Ada');
 		await page.getByLabel('Your name').press('Tab');
 		await expect(page.getByLabel('Theme Toggle')).toHaveText('Ada');

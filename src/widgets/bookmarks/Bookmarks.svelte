@@ -2,15 +2,15 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
-	import { tick } from 'svelte';
+	import { mount, onDestroy, tick, unmount } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { dndzone, SOURCES, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
 	import * as Carousel from '$lib/components/ui/carousel';
+	import { Toaster } from '$lib/components/ui/sonner';
 	import type { CarouselAPI } from '$lib/components/ui/carousel/context';
 	import { widgetState } from '@/core/widget-state.svelte';
-	import BookmarkDialog from './BookmarkDialog.svelte';
 	import type { BookmarkInput } from './bookmark-input';
 	import {
 		addBookmark,
@@ -22,6 +22,7 @@
 	} from './changes';
 	import config from './config';
 	import Favicon from './Favicon.svelte';
+	import { releaseIcons } from './icons';
 	import type { Bookmark, Card } from './model';
 
 	const store = widgetState(config);
@@ -34,7 +35,8 @@
 	const DELETE_AREA = { min: 88, max: 112 };
 	/** The "add" tile. It is an item of the list, which the drag library requires. */
 	const ADD = 'add';
-	const MAX_ROWS = 2;
+	/** Until a tile has been measured. */
+	const FIRST_ROWS = 2;
 	/** Space between tiles, and the height of the page dots, in pixels. */
 	const GAP = 4;
 	const DOTS = 20;
@@ -50,10 +52,9 @@
 			? Math.min(Math.max(Math.floor(width / 70), 2), 4)
 			: Math.min(Math.floor((width + GAP) / (76 + GAP)), 8)
 	);
+	// As many rows as the widget's height holds, so that a taller widget shows more icons.
 	const rows = $derived(
-		tileHeight
-			? Math.min(Math.max(Math.floor((height - DOTS + GAP) / (tileHeight + GAP)), 1), MAX_ROWS)
-			: MAX_ROWS
+		tileHeight ? Math.max(Math.floor((height - DOTS + GAP) / (tileHeight + GAP)), 1) : FIRST_ROWS
 	);
 
 	function paginate(all: Tile[], size: number) {
@@ -98,7 +99,30 @@
 	let press = { x: 0, y: 0, at: 0, touch: false, moved: false };
 	let holding: ReturnType<typeof setTimeout>;
 
+	// Loaded the first time it is opened, then kept.
+	let editorUsed = $state(false);
+
+	onDestroy(() => {
+		clearTimeout(holding);
+		clearInterval(turning);
+		releaseIcons();
+	});
+
+	/*
+	 * Messages belong to the bookmarks, so they are loaded and removed with them. Put on the body:
+	 * inside a widget's box they could not sit at the bottom of the screen. Raised, so that they do
+	 * not cover the settings button.
+	 */
+	function messages() {
+		const toaster = mount(Toaster, {
+			target: document.body,
+			props: { position: 'bottom-center', offset: { bottom: 72 }, mobileOffset: { bottom: 72 } }
+		});
+		return () => void unmount(toaster);
+	}
+
 	function openDialog(tile?: Tile) {
+		editorUsed = true;
 		dialog = {
 			open: true,
 			key: tile?.id ?? null,
@@ -308,6 +332,7 @@
 />
 
 <div
+	{@attach messages}
 	bind:this={root}
 	bind:clientWidth={width}
 	bind:clientHeight={height}
@@ -431,10 +456,14 @@
 	</div>
 {/if}
 
-<BookmarkDialog
-	bind:open={dialog.open}
-	isNew={dialog.key === null}
-	initial={dialog.initial}
-	onSubmit={submit}
-	onDelete={() => remove(dialog.key!)}
-/>
+{#if editorUsed}
+	{#await import('./BookmarkDialog.svelte') then { default: BookmarkDialog }}
+		<BookmarkDialog
+			bind:open={dialog.open}
+			isNew={dialog.key === null}
+			initial={dialog.initial}
+			onSubmit={submit}
+			onDelete={() => remove(dialog.key!)}
+		/>
+	{/await}
+{/if}

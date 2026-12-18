@@ -36,3 +36,23 @@ export function storedValue<T>(key: string): StoredValue<T> {
 			})
 	};
 }
+
+/**
+ * Something that can be found again if lost. Kept on this device only: in the extension's own
+ * storage, which has room for pictures, or in localStorage on the web.
+ */
+export function cachedValue<T>(key: string) {
+	if (isExtension()) {
+		// Where earlier builds kept it.
+		localStorage.removeItem(key);
+		return {
+			get: async () => ((await browser.storage.local.get(key))[key] as T | undefined) ?? null,
+			set: async (value: T) => browser.storage.local.set({ [key]: value })
+		};
+	}
+
+	return {
+		get: async () => JSON.parse(localStorage.getItem(key) ?? 'null') as T | null,
+		set: async (value: T) => localStorage.setItem(key, JSON.stringify(value))
+	};
+}

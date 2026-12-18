@@ -17,18 +17,21 @@ export interface Screen {
 }
 
 /**
- * Every widget and settings component is given the id it is registered under. A component that has
- * no use for it need not declare it.
+ * Loads a component when it is first needed, so that a widget that is switched off costs no memory:
+ * `() => import('./Note.svelte')`. Every component is given the id of its widget, and need not
+ * declare it.
  */
-export type WidgetComponent = Component<{ id: string }> | Component<Record<string, never>>;
+export type ComponentLoader = () => Promise<{
+	default: Component<{ id: string }> | Component<Record<string, never>>;
+}>;
 
 export interface WidgetDefinition {
 	/** The folder's name. Saved settings use it, so it must never change. */
 	id: string;
 	name: string;
-	component: WidgetComponent;
-	/** Shown under Settings, General. */
-	settings?: WidgetComponent;
+	component: ComponentLoader;
+	/** The widget's own page, opened from the list under Settings, General. */
+	settings?: ComponentLoader;
 	/** Smallest and largest size, in cells. */
 	size: { minW: number; maxW: number; minH: number; maxH: number };
 	/** Where it starts. If that is taken, the first free space is used instead. */

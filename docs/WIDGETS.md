@@ -8,19 +8,18 @@ src/widgets/note/
   widget.ts       what the page needs to place it
   config.ts       what it saves: schema and defaults
   Note.svelte     what it shows
-  Settings.svelte optional, shown under Settings, General
+  Settings.svelte optional, its page under Settings, General
 ```
 
 ## widget.ts
 
 ```ts
 import { defineWidget } from '@/features/grid/define';
-import Note from './Note.svelte';
 
 export default defineWidget({
 	id: 'note', // the folder's name; never change it, saved settings use it
 	name: 'Note',
-	component: Note,
+	component: () => import('./Note.svelte'), // loaded only while the widget is on
 	size: { minW: 4, maxW: 8, minH: 3, maxH: 8 }, // in cells
 	place: ({ column }) => ({ ...column, y: 17, h: 3 }),
 	order: 100
@@ -98,6 +97,17 @@ storage allows about 8 KB for all the settings together.
 
 If a later change makes stored settings not fit the schema, add `read` to the config to repair
 them. Without it, settings that do not fit cannot be loaded.
+
+## Switching off
+
+Settings, General lists every widget with a switch, which is stored as `"enabled": false` in the
+widget's entry. A widget with `settings` also gets an arrow to its own page. A widget that is off
+takes no space and keeps its place and settings. Its code is not
+loaded either, as long as `component` and `settings` are `import()` calls and nothing else imports
+those files.
+
+A widget may be switched off while the page is open, so free what it holds outside itself (timers,
+listeners, caches) with `onDestroy`.
 
 ## Beyond the folder
 

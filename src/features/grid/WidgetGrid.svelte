@@ -145,6 +145,10 @@
 	onkeydown={(e) => arrange.active && e.key === 'Escape' && close()}
 />
 
+{#snippet broken(name: string)}
+	<p class="text-muted-foreground text-center text-sm">{name} could not load.</p>
+{/snippet}
+
 <div class="relative h-full w-full" bind:clientWidth={width} bind:clientHeight={height}>
 	{#if arrange.active}
 		<svg
@@ -171,9 +175,13 @@
 			<div class="widget" inert={arrange.active}>
 				<!-- A widget that fails must not take the rest of the page with it. -->
 				<svelte:boundary onerror={(reason) => console.error(reason)}>
-					<widget.component {id} />
+					{#await widget.component() then { default: Widget }}
+						<Widget {id} />
+					{:catch}
+						{@render broken(widget.name)}
+					{/await}
 					{#snippet failed()}
-						<p class="text-muted-foreground text-center text-sm">{widget.name} could not load.</p>
+						{@render broken(widget.name)}
 					{/snippet}
 				</svelte:boundary>
 			</div>

@@ -1,11 +1,10 @@
-import type { Component } from 'svelte';
 import { describe, expect, it } from 'vitest';
-import { defineWidget, type WidgetDefinition } from '@/features/grid/define';
+import { defineWidget, type ComponentLoader, type WidgetDefinition } from '@/features/grid/define';
 import { createRegistry } from '@/features/grid/registry';
 import { widgetConfigs } from '@/widgets/configs';
 import { registry } from '@/widgets/registry';
 
-const component = {} as Component;
+const component = (() => new Promise(() => {})) as ComponentLoader;
 const widget = (id: string, changes: Partial<WidgetDefinition> = {}) =>
 	defineWidget({
 		id,

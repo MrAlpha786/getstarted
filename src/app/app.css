@@ -16,6 +16,13 @@
 	}
 }
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+/* shadcn's switch looks for these; bits-ui says it with `data-state`. */
+@custom-variant data-checked (&[data-state='checked']);
+/* The same for the tabs, whose underline needs these. */
+@custom-variant data-active (&[data-state='active']);
+@custom-variant data-horizontal (&[data-orientation='horizontal']);
+@custom-variant data-vertical (&[data-orientation='vertical']);
+@custom-variant data-unchecked (&[data-state='unchecked']);
 
 @font-face {
 	font-family: 'Roboto';

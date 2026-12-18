@@ -96,3 +96,62 @@ test('keeps a separate layout for a tall screen, and Reset restores it', async (
 	await done(page);
 	expect((await box(page, 'greeting')).y).toBeCloseTo(16 + (720 - 32) * 0.2, 0);
 });
+
+test('switches a widget off and on again, keeping its place', async ({ page }) => {
+	const before = await box(page, 'greeting');
+	await openSettings(page, 'General');
+	const toggle = page.getByRole('switch', { name: 'Show Greeting' });
+	// Its track is all there is to see of it.
+	await expect(toggle).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	await toggle.click();
+	await expect(widget(page, 'greeting')).toHaveCount(0);
+
+	await page.reload();
+	await expect(widget(page, 'greeting')).toHaveCount(0);
+	await openSettings(page, 'General');
+	await toggle.click();
+	await page.getByRole('button', { name: 'Close settings' }).click();
+	await expect.poll(() => box(page, 'greeting')).toEqual(before);
+});
+
+test('keeps each widget’s settings on its own page', async ({ page }) => {
+	await openSettings(page, 'General');
+	await expect(page.getByLabel('Your name')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Greeting settings' }).click();
+	await expect(page.getByLabel('Your name')).toBeVisible();
+	await page.getByRole('button', { name: 'Back to widgets' }).click();
+	await expect(page.getByRole('button', { name: 'Greeting settings' })).toBeFocused();
+});
+
+test('loads no code for a widget that is switched off', async ({ page }) => {
+	const scripts: string[] = [];
+	page.on('request', (r) => r.url().endsWith('.js') && scripts.push(r.url()));
+	const loaded = (name: string) => scripts.some((url) => url.includes(`/${name}-`));
+	await page.reload();
+	await expect(page.getByRole('link').first()).toBeVisible();
+	expect(loaded('Bookmarks')).toBe(true);
+	// Nor is the settings bar loaded before it is opened.
+	expect(loaded('SettingsPanel')).toBe(false);
+
+	await openSettings(page, 'General');
+	await page.getByRole('switch', { name: 'Show Bookmarks' }).click();
+	scripts.length = 0;
+	await page.reload();
+	await expect(page.locator('#search-bar-input')).toBeFocused();
+	expect(loaded('Search')).toBe(true);
+	expect(loaded('Bookmarks')).toBe(false);
+});
+
+test('shows more rows of icons the taller the bookmarks are', async ({ page }) => {
+	const rows = () =>
+		page
+			.getByRole('list', { name: 'Bookmarks, page 1' })
+			.getByRole('listitem')
+			.evaluateAll((tiles) => new Set(tiles.map((t) => (t as HTMLElement).offsetTop)).size);
+	expect(await rows()).toBe(2);
+	await arrange(page);
+	const bookmarks = page.getByRole('group', { name: /^Bookmarks widget/ });
+	for (let i = 0; i < 8; i++) await bookmarks.press('Shift+ArrowDown');
+	await done(page);
+	await expect.poll(rows).toBeGreaterThan(2);
+});
