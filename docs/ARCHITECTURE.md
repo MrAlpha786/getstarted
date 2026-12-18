@@ -40,6 +40,8 @@ To add a color scheme, add an entry to `src/features/theme/schemes.ts`: backgrou
 
 ## Rules that protect users
 
+- Old settings must keep loading. All of them go through `upgradeConfig` in `src/core/migrations.ts`, from storage and from files. A new optional field only needs a default in the schema; a change of shape needs a new migration at the end of the list.
+
 - The storage keys `userConfig` and `userTheme`, and the Firefox add-on id, must not change.
 - Never edit a released migration.
 - `tests/fixtures/settings-v0.3.0.json` is data as v0.3.0 saved it. Keep it unchanged; add a

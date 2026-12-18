@@ -18,7 +18,8 @@
 
 - Search uses the browser's default search engine again in recent Chrome versions.
 - Search works on the web version.
-- Imported settings files are checked before they replace your settings.
+- Settings and exported files from every earlier version still load, also after a new major version.
+- Imported settings files are repaired where possible before they replace your settings.
 
 ### Changes
 

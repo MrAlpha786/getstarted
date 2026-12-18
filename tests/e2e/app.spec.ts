@@ -91,3 +91,25 @@ test('rejects a broken settings file and keeps the current settings', async ({ p
 	await expect(page.getByRole('status')).toHaveText('Invalid settings file.');
 	await expect(page.locator('h1 button')).toHaveText('Faizan');
 });
+
+test('opens settings stored by the first releases, and imports their files', async ({ page }) => {
+	// The first releases stored neither `version` nor `migrationId`.
+	const old = { ...structuredClone(saved), version: undefined, migrationId: undefined };
+	// Two bookmarks with one id used to be enough to break the page.
+	old.cards[0]!.bookmarks[1]!.id = old.cards[0]!.bookmarks[0]!.id;
+	await page.evaluate((config) => localStorage.setItem('userConfig', JSON.stringify(config)), old);
+	await page.reload();
+	await expect(page.getByLabel('Theme Toggle')).toHaveText('Returning User');
+	await expect(page.getByRole('link', { name: 'drive', exact: true })).toBeVisible();
+
+	await openSettings(page, 'Backup');
+	await page.locator('input[type="file"]').setInputFiles({
+		name: 'old.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(
+			JSON.stringify({ userName: 'Ada', cards: [{ bookmarks: [{ url: 'svelte.dev' }, {}] }] })
+		)
+	});
+	await expect(page.getByRole('status')).toContainText('Skipped 1 bookmark');
+	await expect(page.getByRole('link', { name: 'svelte' })).toBeVisible();
+});
