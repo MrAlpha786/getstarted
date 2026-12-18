@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import defaultConfig from '@/core/defaults';
 import { upgradeConfig } from '@/core/migrations';
 import type { Rect } from '@/core/schema';
-import { defineWidget, type ComponentLoader } from '@/features/grid/define';
+import { defineWidget, isBackground, type ComponentLoader } from '@/features/grid/define';
+import type { RegisteredGridWidget } from '@/features/grid/registry';
 import { fit, GRID, isFree, placeWidgets, resize, screenFor } from '@/features/grid/layout';
 import { registry } from '@/widgets/registry';
 
-const { widgets } = registry;
+const widgets = registry.widgets.filter(
+	(widget): widget is RegisteredGridWidget => !isBackground(widget)
+);
 const orientations = ['landscape', 'portrait'] as const;
 const named = (id: string) => widgets.find((widget) => widget.id === id)!;
 

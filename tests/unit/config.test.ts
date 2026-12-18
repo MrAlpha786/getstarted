@@ -122,7 +122,18 @@ describe('settings from every earlier version', () => {
 
 	it('exports every widget in the one file', () => {
 		const file = JSON.parse(serializeSettings(copy(), pkg.version));
-		expect(Object.keys(file.config.widgets).sort()).toEqual(['bookmarks', 'greeting', 'search']);
+		expect(Object.keys(file.config.widgets).sort()).toEqual([
+			'bookmarks',
+			'greeting',
+			'search',
+			'wallpaper'
+		]);
+	});
+
+	it('carries a widget’s files beside the settings', () => {
+		const files = { wallpaper: 'data:image/png;base64,AAAA' };
+		const exported = serializeSettings(copy(), pkg.version, files);
+		expect(parseSettings(exported, pkg.version)).toMatchObject({ ok: true, files });
 	});
 
 	it('imports its own export unchanged', () => {

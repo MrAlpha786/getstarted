@@ -17,6 +17,12 @@ export interface WidgetConfig<T> {
 	read?: (stored: Data) => { config: Data; dropped?: number };
 	/** For settings older versions kept at the top level: this widget's share of them. */
 	legacy?: (settings: Data) => Data;
+	/** Something too large for the settings, which an export still carries. */
+	file?: {
+		get: () => Promise<string | null>;
+		/** Gets whatever the file held: check it before keeping it. */
+		set: (value: unknown) => Promise<void>;
+	};
 }
 
 export const defineConfig = <T>(config: WidgetConfig<T>) => config;

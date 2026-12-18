@@ -3,7 +3,7 @@
 	import { userConfig } from '@/core/config.svelte';
 	import type { Orientation, Rect, UserConfig } from '@/core/schema';
 	import { arrange } from './arrange.svelte';
-	import type { RegisteredWidget } from './registry';
+	import type { RegisteredGridWidget } from './registry';
 	import {
 		fit,
 		GRID,
@@ -15,7 +15,7 @@
 		type Side
 	} from './layout';
 
-	let { widgets }: { widgets: RegisteredWidget[] } = $props();
+	let { widgets }: { widgets: RegisteredGridWidget[] } = $props();
 
 	let innerWidth = $state(0);
 	let innerHeight = $state(0);
@@ -47,14 +47,14 @@
 	}
 
 	let gesture: {
-		widget: RegisteredWidget;
+		widget: RegisteredGridWidget;
 		side?: Side;
 		x: number;
 		y: number;
 		start: Rect;
 	} | null = null;
 
-	function grab(event: PointerEvent, widget: RegisteredWidget, side?: Side) {
+	function grab(event: PointerEvent, widget: RegisteredGridWidget, side?: Side) {
 		if (event.button !== 0) return;
 		event.stopPropagation();
 		selected = widget.id;
@@ -78,7 +78,7 @@
 	}
 
 	// Arrows move the focused widget; with Shift they resize it from its right and bottom.
-	function onKeydown(event: KeyboardEvent, widget: RegisteredWidget) {
+	function onKeydown(event: KeyboardEvent, widget: RegisteredGridWidget) {
 		const step = {
 			ArrowLeft: [-1, 0],
 			ArrowRight: [1, 0],

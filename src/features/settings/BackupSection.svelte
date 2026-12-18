@@ -3,6 +3,7 @@
 	import Upload from '@lucide/svelte/icons/upload';
 	import { Button } from '$lib/components/ui/button';
 	import { userConfig } from '@/core/config.svelte';
+	import { exportFiles, importFiles } from '@/core/widget-files';
 	import { theme } from '@/features/theme/theme.svelte';
 	import { parseSettings, serializeSettings } from './transfer';
 
@@ -12,13 +13,11 @@
 	let status = $state({ ok: true, message: '' });
 	let fileInput: HTMLInputElement;
 
-	function exportSettings() {
-		const blob = new Blob(
-			[serializeSettings({ ...userConfig.value, theme: theme.setting }, version)],
-			{
-				type: 'application/json'
-			}
-		);
+	async function exportSettings() {
+		const config = { ...userConfig.value, theme: theme.setting };
+		const blob = new Blob([serializeSettings(config, version, await exportFiles())], {
+			type: 'application/json'
+		});
 		const link = document.createElement('a');
 		link.href = URL.createObjectURL(blob);
 		link.download = fileName;
@@ -37,6 +36,8 @@
 			return;
 		}
 		try {
+			// First the files, so that they are there when the widgets see the new settings.
+			await importFiles(result.files ?? {});
 			await userConfig.save(result.config);
 			if (result.config.theme) theme.set(result.config.theme);
 			const skipped = result.dropped

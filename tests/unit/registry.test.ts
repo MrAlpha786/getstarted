@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { defineWidget, type ComponentLoader, type WidgetDefinition } from '@/features/grid/define';
+import { defineWidget, type ComponentLoader, type GridWidget } from '@/features/grid/define';
 import { createRegistry } from '@/features/grid/registry';
 import { widgetConfigs } from '@/widgets/configs';
 import { registry } from '@/widgets/registry';
 
 const component = (() => new Promise(() => {})) as ComponentLoader;
-const widget = (id: string, changes: Partial<WidgetDefinition> = {}) =>
+const widget = (id: string, changes: Partial<GridWidget> = {}) =>
 	defineWidget({
 		id,
 		name: id,
@@ -26,6 +26,12 @@ describe('widget registry', () => {
 		for (const { schema, defaults } of widgetConfigs) {
 			expect(schema.safeParse(defaults).success).toBe(true);
 		}
+	});
+
+	it('asks a background widget for no size', () => {
+		const list = createRegistry();
+		list.add(defineWidget({ id: 'sky', name: 'Sky', background: true, component, order: 1 }));
+		expect(list.errors).toEqual([]);
 	});
 
 	it('leaves out what is wrong and keeps the rest', () => {

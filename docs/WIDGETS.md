@@ -98,6 +98,14 @@ storage allows about 8 KB for all the settings together.
 If a later change makes stored settings not fit the schema, add `read` to the config to repair
 them. Without it, settings that do not fit cannot be loaded.
 
+## Background widgets
+
+A widget with `background: true` in place of `size` and `place` covers the whole screen behind the
+others, and is never moved or resized (`src/widgets/wallpaper`).
+
+Anything too large for the settings, such as a picture, goes in `localValue` from
+`@/platform/storage`. Give the config a `file` with `get` and `set` to have exports carry it.
+
 ## Switching off
 
 Settings, General lists every widget with a switch, which is stored as `"enabled": false` in the

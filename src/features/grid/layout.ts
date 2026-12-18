@@ -1,5 +1,5 @@
 import type { Orientation, Rect, WidgetEntry } from '@/core/schema';
-import type { Screen, WidgetDefinition } from './define';
+import type { Screen, GridWidget } from './define';
 
 /*
  * The screen is a grid of cells, and each widget covers a rectangle of them. Cells stretch with
@@ -29,7 +29,7 @@ export function screenFor(orientation: Orientation, gridWidth: number, gridHeigh
 const between = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 /** The nearest rectangle within the widget's limits and the grid. */
-export function fit(widget: WidgetDefinition, rect: Rect, orientation: Orientation): Rect {
+export function fit(widget: GridWidget, rect: Rect, orientation: Orientation): Rect {
 	const { cols, rows } = GRID[orientation];
 	const { minW, maxW, minH, maxH } = widget.size;
 	const w = between(rect.w, Math.min(minW, cols), Math.min(maxW, cols));
@@ -45,7 +45,7 @@ export const isFree = (rects: Rects, id: string, rect: Rect) =>
 	Object.entries(rects).every(([other, taken]) => other === id || !overlaps(taken, rect));
 
 /** The first place, from the top, with room for the widget at its smallest. */
-function firstFree(widget: WidgetDefinition, rects: Rects, orientation: Orientation) {
+function firstFree(widget: GridWidget, rects: Rects, orientation: Orientation) {
 	const { cols, rows } = GRID[orientation];
 	const { minW: w, minH: h } = widget.size;
 	for (let y = 0; y + h <= rows; y++) {
@@ -59,7 +59,7 @@ export type Side = 'left' | 'right' | 'top' | 'bottom';
 
 /** Pulls one side by a number of cells, leaving the opposite side where it is. */
 export function resize(
-	widget: WidgetDefinition,
+	widget: GridWidget,
 	rect: Rect,
 	side: Side,
 	cells: number,
@@ -88,7 +88,7 @@ export function resize(
  * take their default or else the first free space, and never displace a saved one.
  */
 export function placeWidgets(
-	widgets: WidgetDefinition[],
+	widgets: GridWidget[],
 	entries: Record<string, WidgetEntry> | undefined,
 	screen: Screen
 ): Rects {

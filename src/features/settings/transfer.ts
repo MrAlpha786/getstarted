@@ -1,12 +1,22 @@
 import { upgradeConfig } from '@/core/migrations';
 import type { UserConfig } from '@/core/schema';
+import { isObject } from '@/core/widget-config';
 
-/** The exported settings file is `{ version, config }`. */
-export const serializeSettings = (config: UserConfig, appVersion: string) =>
-	JSON.stringify({ version: appVersion, config });
+/** The exported settings file is `{ version, config }`, with `files` when a widget has some. */
+export const serializeSettings = (
+	config: UserConfig,
+	appVersion: string,
+	files: Record<string, unknown> = {}
+) =>
+	JSON.stringify({
+		version: appVersion,
+		config,
+		...(Object.keys(files).length > 0 && { files })
+	});
 
 export type ParseResult =
-	{ ok: true; config: UserConfig; dropped: number } | { ok: false; error: string };
+	| { ok: true; config: UserConfig; dropped: number; files?: Record<string, unknown> }
+	| { ok: false; error: string };
 
 const invalid: ParseResult = { ok: false, error: 'Invalid settings file.' };
 
@@ -20,7 +30,11 @@ export function parseSettings(text: string, appVersion: string): ParseResult {
 	}
 	if (!data || typeof data !== 'object') return invalid;
 
-	const { version, config = data } = data as { version?: unknown; config?: unknown };
+	const {
+		version,
+		config = data,
+		files
+	} = data as { version?: unknown; config?: unknown; files?: unknown };
 	// Every older version can be read; only a newer one may hold things we do not know about.
 	const major = (value: string) => Number(value.split('.')[0]);
 	if (typeof version === 'string' && major(version) > major(appVersion)) {
@@ -33,5 +47,10 @@ export function parseSettings(text: string, appVersion: string): ParseResult {
 	const upgraded = upgradeConfig(config, appVersion);
 	if (!upgraded) return invalid;
 
-	return { ok: true, config: upgraded.config, dropped: upgraded.dropped };
+	return {
+		ok: true,
+		config: upgraded.config,
+		dropped: upgraded.dropped,
+		...(isObject(files) && { files })
+	};
 }

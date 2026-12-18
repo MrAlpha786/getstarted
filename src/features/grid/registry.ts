@@ -1,12 +1,19 @@
 import type { Component } from 'svelte';
-import type { ComponentLoader, WidgetDefinition } from './define';
+import {
+	isBackground,
+	type BackgroundWidget,
+	type ComponentLoader,
+	type GridWidget,
+	type WidgetDefinition
+} from './define';
 import { GRID } from './layout';
 
 /** A widget as the page renders it. */
-export type RegisteredWidget = Omit<WidgetDefinition, 'component' | 'settings'> & {
-	component: Loader;
-	settings?: Loader;
-};
+export type RegisteredWidget = RegisteredGridWidget | RegisteredBackgroundWidget;
+export type RegisteredGridWidget = Loaded<GridWidget>;
+export type RegisteredBackgroundWidget = Loaded<BackgroundWidget>;
+
+type Loaded<T> = Omit<T, 'component' | 'settings'> & { component: Loader; settings?: Loader };
 
 type Loader = () => Promise<{ default: Component<{ id: string }> }>;
 
@@ -15,9 +22,10 @@ const withId = (load: ComponentLoader) => load as Loader;
 
 const validId = /^[a-z0-9-]+$/;
 
-function problem({ id, size }: WidgetDefinition) {
-	const { minW, maxW, minH, maxH } = size;
-	if (!validId.test(id)) return 'ids use a-z, 0-9 and -';
+function problem(widget: WidgetDefinition) {
+	if (!validId.test(widget.id)) return 'ids use a-z, 0-9 and -';
+	if (isBackground(widget)) return;
+	const { minW, maxW, minH, maxH } = widget.size;
 	if (![minW, maxW, minH, maxH].every((n) => Number.isInteger(n) && n > 0)) {
 		return 'sizes are whole numbers of cells';
 	}
@@ -42,7 +50,7 @@ export function createRegistry() {
 			...widget,
 			component: withId(widget.component),
 			settings: widget.settings && withId(widget.settings)
-		});
+		} as RegisteredWidget);
 	}
 
 	return {
