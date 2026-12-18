@@ -11,9 +11,9 @@
 	"type": "module",
 	"scripts": {
 		"postinstall": "wxt prepare",
-		"dev": "wxt",
+		"dev": "vite -c vite.web.config.ts",
+		"dev:chrome": "wxt",
 		"dev:firefox": "wxt -b firefox --mv3",
-		"dev:web": "vite -c vite.web.config.ts",
 		"build": "wxt build",
 		"build:web": "vite build -c vite.web.config.ts",
 		"preview:web": "vite preview -c vite.web.config.ts",

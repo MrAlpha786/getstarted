@@ -94,9 +94,9 @@ Requirements: Node.js 26 and pnpm 12.
 
 ```bash
 pnpm install
-pnpm dev          # opens a browser with the extension loaded and hot reload
+pnpm dev          # the page at http://localhost:5173, with hot reload
+pnpm dev:chrome   # the Chrome extension, in a browser WXT opens
 pnpm dev:firefox  # the same in Firefox
-pnpm dev:web      # the web version only
 ```
 
 | Command          | What it does                                      |
