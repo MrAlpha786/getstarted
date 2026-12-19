@@ -243,11 +243,11 @@
 							onkeydown={(event) => onItemKey(event, index)}
 						/>
 						<button
-							class="text-muted-foreground hover:text-foreground cursor-pointer rounded p-0.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+							class="text-muted-foreground hover:text-foreground cursor-pointer rounded p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
 							aria-label="Remove item {index + 1}"
 							onclick={() => removeItem(index)}
 						>
-							<X class="size-3.5" />
+							<X class="size-4" />
 						</button>
 					</li>
 				{/each}

@@ -57,7 +57,7 @@
 				<div class="truncate text-sm font-medium">{cityOf(localZone())}</div>
 				<div class="text-muted-foreground text-xs">Your time</div>
 			</div>
-			<span class="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[11px]">
+			<span class="bg-muted text-foreground/80 rounded-full px-2 py-0.5 text-[11px]">
 				On the page
 			</span>
 			<span class="w-20 text-right text-lg font-semibold tabular-nums">
@@ -71,7 +71,7 @@
 					<div class="text-muted-foreground truncate text-xs">{regionOf(zone)}</div>
 				</div>
 				{#if onPage(index)}
-					<span class="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[11px]">
+					<span class="bg-muted text-foreground/80 rounded-full px-2 py-0.5 text-[11px]">
 						On the page
 					</span>
 				{/if}

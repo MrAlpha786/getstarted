@@ -8,6 +8,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 	import SquarePen from '@lucide/svelte/icons/square-pen';
+	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { messages } from '@/components/messages';
 	import * as actions from './actions';
@@ -19,6 +20,7 @@
 
 	const list = useNotes();
 	let query = $state('');
+	let search = $state<HTMLInputElement>();
 	// svelte-ignore state_referenced_locally
 	let selected = $state<string | null>(detail);
 	// Narrow screens show the list or the note: the note when one was asked for.
@@ -58,7 +60,7 @@
 				'block w-full cursor-pointer rounded-lg px-3 py-2 text-left transition-colors',
 				active?.id === note.id ? 'bg-muted' : 'hover:bg-muted/60'
 			]}
-			aria-current={active?.id === note.id}
+			aria-current={active?.id === note.id ? 'true' : undefined}
 			onclick={() => choose(note.id)}
 		>
 			<span class="flex items-baseline justify-between gap-2">
@@ -81,7 +83,7 @@
 		]}
 		aria-label="All notes"
 	>
-		<div class="flex shrink-0 items-center gap-1 px-3 pt-3 pb-2">
+		<div class="flex shrink-0 items-center gap-1 px-3 pt-3 pb-2 max-md:pr-12">
 			<h2 class="flex-1 px-1 text-base font-semibold">Notes</h2>
 			<button
 				class={small}
@@ -107,6 +109,7 @@
 					placeholder="Search"
 					autocomplete="off"
 					bind:value={query}
+					bind:this={search}
 				/>
 			</label>
 		</div>
@@ -145,7 +148,16 @@
 	<section class={['min-w-0 flex-1', !reading && 'max-md:hidden']} aria-label="Note">
 		{#if active}
 			{#key active.id}
-				<Editor note={active} onback={() => (reading = false)} ondelete={() => (reading = false)} />
+				<Editor
+					note={active}
+					onback={() => (reading = false)}
+					ondelete={async () => {
+						reading = false;
+						await tick();
+						// The button that was pressed is gone: focus goes to the list.
+						search?.focus();
+					}}
+				/>
 			{/key}
 		{:else if list.loaded}
 			<div

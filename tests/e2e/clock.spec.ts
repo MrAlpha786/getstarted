@@ -57,3 +57,100 @@ test('fits its box in every style and font', async ({ page }) => {
 		}
 	}
 });
+
+const applet = (page: Page) => page.locator('[data-applet=clock]');
+const others = (page: Page) =>
+	page.getByRole('list', { name: 'Other clocks' }).getByRole('listitem');
+
+async function addZone(page: Page, query: string, name: string) {
+	await applet(page).getByRole('textbox', { name: 'Find a time zone' }).fill(query);
+	await applet(page)
+		.getByRole('list', { name: 'Time zones' })
+		.getByRole('button', { name })
+		.click();
+}
+
+test('a click on the clock opens its applet, where world clocks are added, ordered and removed', async ({
+	page
+}) => {
+	await expect(others(page)).toHaveCount(0);
+	await page.locator('[data-widget="clock"]').click({ position: { x: 20, y: 20 } });
+	await expect(applet(page)).toBeVisible();
+
+	await addZone(page, 'tokyo', 'Tokyo');
+	await addZone(page, 'paris', 'Paris');
+	await addZone(page, 'new york', 'New York');
+	const rows = applet(page).getByRole('list', { name: 'Clocks' }).getByRole('listitem');
+	await expect(rows).toHaveCount(4);
+	await expect(rows.nth(1)).toContainText('Tokyo');
+	// One clock on the page to start with, until the setting says more.
+	await page.keyboard.press('Escape');
+	await expect(others(page)).toHaveCount(0);
+
+	await openWidgetSettings(page, 'Clock');
+	await page
+		.getByRole('group', { name: 'Clocks on the page' })
+		.getByRole('radio', { name: '3' })
+		.click();
+	await page.getByRole('button', { name: 'Close settings' }).click();
+	// Your own and two world clocks, in the order they were added.
+	await expect(others(page)).toHaveText([/Tokyo/, /Paris/]);
+
+	await page.getByRole('button', { name: 'Open clocks' }).click();
+	await applet(page).getByRole('button', { name: 'Move Paris up' }).click();
+	await expect(rows.nth(1)).toContainText('Paris');
+	await expect(applet(page).getByRole('button', { name: 'Move Paris up' })).toBeDisabled();
+	await applet(page).getByRole('button', { name: 'Remove Paris' }).click();
+	await expect(rows).toHaveCount(3);
+	// Only the first two world clocks are on the page.
+	await expect(rows.filter({ hasText: 'On the page' })).toHaveCount(3);
+	await page.keyboard.press('Escape');
+	await expect(others(page)).toHaveText([/Tokyo/, /New York/]);
+
+	await page.reload();
+	await expect(others(page)).toHaveText([/Tokyo/, /New York/]);
+});
+
+test('the page never shows more than three clocks, whatever the settings hold', async ({
+	page
+}) => {
+	await page.locator('[data-widget="clock"]').click({ position: { x: 20, y: 20 } });
+	for (const [query, name] of [
+		['tokyo', 'Tokyo'],
+		['paris', 'Paris'],
+		['lagos', 'Lagos'],
+		['sydney', 'Sydney']
+	] as const) {
+		await addZone(page, query, name);
+	}
+	await page.keyboard.press('Escape');
+	await openWidgetSettings(page, 'Clock');
+	await expect(
+		page.getByRole('group', { name: 'Clocks on the page' }).getByRole('radio')
+	).toHaveCount(3);
+	await page
+		.getByRole('group', { name: 'Clocks on the page' })
+		.getByRole('radio', { name: '3' })
+		.click();
+	await page.getByRole('button', { name: 'Close settings' }).click();
+	await expect(others(page)).toHaveCount(2);
+});
+
+test('a click on a button or a field in a widget does not open its applet', async ({ page }) => {
+	await page.evaluate(() =>
+		localStorage.setItem(
+			'productivityNotes',
+			JSON.stringify([{ id: 'a', kind: 'text', title: 'Note', updated: 1 }])
+		)
+	);
+	await page.reload();
+	// The search box is not an applet's; the new-note button acts by itself and opens the app on a new note.
+	await page.locator('#search-bar-input').click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.getByRole('heading', { name: 'Notes' }).click();
+	await expect(page.getByRole('dialog', { name: 'Productivity' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	// Selecting text does not open it.
+	await page.getByRole('heading', { name: 'Notes' }).dblclick();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+});

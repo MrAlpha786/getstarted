@@ -27,7 +27,6 @@
 			<button
 				type="button"
 				class={[choice, 'grid gap-1']}
-				aria-label={face.name}
 				aria-pressed={store.value.face === face.id}
 				onclick={() => save({ face: face.id })}
 			>
@@ -45,7 +44,6 @@
 			<button
 				type="button"
 				class={[choice, 'grid gap-1 py-2']}
-				aria-label={font.name}
 				aria-pressed={store.value.font === font.id}
 				onclick={() => save({ font: font.id })}
 			>

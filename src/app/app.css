@@ -66,7 +66,7 @@
 	--muted: color-mix(in srgb, var(--base-content) 6%, var(--box));
 	--secondary: var(--muted);
 	--secondary-foreground: var(--base-content);
-	--muted-foreground: color-mix(in srgb, var(--base-content) 62%, var(--box));
+	--muted-foreground: color-mix(in srgb, var(--base-content) 70%, var(--box));
 	--accent: var(--muted);
 	--accent-foreground: var(--base-content);
 	--destructive: oklch(0.577 0.245 27.325);
@@ -382,4 +382,16 @@ body,
 
 a.tile-link {
 	@apply hover:opacity-80;
+}
+
+/* For people who ask their system for less motion: things change at once, instead of moving. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }
