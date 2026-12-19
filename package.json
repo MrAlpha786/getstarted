@@ -25,7 +25,8 @@
 		"test:e2e": "pnpm build:web && pnpm build && playwright test",
 		"test:update-screenshots": "pnpm build:web && playwright test visual --update-snapshots",
 		"verify": "pnpm check && pnpm lint && pnpm test && pnpm test:e2e",
-		"release": "node scripts/release.mjs"
+		"release": "node scripts/release.mjs",
+		"screenshots": "node scripts/screenshots.mjs"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.1",

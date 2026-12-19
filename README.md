@@ -16,51 +16,93 @@
 <a href="/LICENSE"><img alt="GitHub License" src="https://img.shields.io/github/license/mralpha786/getstarted"></a>
 </p>
 
-## Screenshots
-
-<!-- <p align="center">
-<img src="asset/getstarted.gif"/>
+<p align="center">
+<a href="asset/screenshots/notes-desktop-light.png"><img src="asset/screenshots/notes-desktop-light.png" width="49%" alt="The Notes app open over the startpage"/></a>
+<a href="asset/screenshots/world-clocks-large-light.png"><img src="asset/screenshots/world-clocks-large-light.png" width="49%" alt="Three world clocks on a wide screen"/></a>
 </p>
-<hr/> -->
 
-[<img src="asset/phone-light.png" width="160" />](asset/phone-light.png)
-[<img src="asset/phone-dark.png" width="160" />](asset/phone-dark.png)
-[<img src="asset/phone-settings-light.png" width="160" />](asset/phone-settings-light.png)
-[<img src="asset/phone-settings-dark.png" width="160" />](asset/phone-settings-dark.png)
-<br/>
-[<img src="asset/ipad-light.png" width="200" />](asset/ipad-light.png)
-[<img src="asset/ipad-dark.png" width="200" />](asset/ipad-dark.png)
-[<img src="asset/ipad-settings-light.png" width="200" />](asset/ipad-settings-light.png)
-[<img src="asset/ipad-settings-dark.png" width="200" />](asset/ipad-settings-dark.png)
-<br/>
-[<img src="asset/desktop-light.png" width="405" />](asset/desktop-light.png)
-[<img src="asset/desktop-dark.png" width="405" />](asset/desktop-dark.png)
-[<img src="asset/desktop-settings-light.png" width="405" />](asset/desktop-settings-light.png)
-[<img src="asset/desktop-settings-dark.png" width="405" />](asset/desktop-settings-dark.png)
+## Why GetStarted
 
-## Description
+A startpage should get you to a website, so it should load at once and stay out of the way. GetStarted is **minimal on the surface and customizable inside**: a greeting, a search box and your bookmarks are what you see. Everything else (a clock, notes, a wallpaper, colors) is a widget you switch on when you want it, and nothing else is loaded until then.
 
-GetStarted replaces your browser's default new tab with a distraction-free startpage. It focuses on simplicity, clarity, and utility. You get a centered search bar and your most important bookmarks grouped into categories. That's it.
+- **Fast.** Widgets, settings and the bookmark editor are loaded only when needed.
+- **Private.** No account, no analytics, no network calls of its own. Notes stay on your device.
+- **Few permissions.** Chrome asks for `storage`, `search` and `favicon`; Firefox and Safari for `storage` only.
+- **Accessible.** Every page is tested against WCAG 2.2 AA in light and dark ([details](docs/ACCESSIBILITY.md)).
+- **Everywhere.** Chrome, Firefox, Safari and as a plain web page, on phones, tablets and desktops.
 
-This extension works across Chrome, Firefox, and Safari. Your settings are automatically synced using browser sync storage. It’s responsive and works across all screen sizes.
+## Features
 
-### Features
+### Greeting, search and bookmarks
 
-- Light and dark mode toggle
-- Configurable bookmarks with categories
-- Responsive layout for all screen sizes
-- Automatic syncing of settings using browser sync storage
-- Settings preserved locally across sessions
-- Built-in search bar and keyboard navigation
+- A greeting that follows the time of day and the weekday. Schedule your own messages (they may contain `{name}`), for days and hours you choose.
+- A search box using your browser's default search engine, or one of the built-in engines or your own custom URL.
+- Bookmarks as a grid of site icons, in as many rows as the widget is tall, paged by swipe, wheel or dots. Choose the icon shape (circle, squircle and others) and size.
+- No edit mode: hold an icon and drag it to move it, or drag it to the bottom to delete it (with undo). A pencil on hover edits it. Keyboard: Shift and the arrow keys move a bookmark.
+
+### Notes (the Productivity widget)
+
+A small notes app behind a widget. The page shows your notes' titles and how far each checklist is; a click opens the full app in a dialog.
+
+- Text notes and checklists, pinned first, then by latest change.
+- Search, and saved-as-you-type editing in a two-pane view.
+- Deleting can be undone. Notes are kept on this device and included in backups.
+
+### Clock
+
+- Five styles and six fonts.
+- World clocks: up to three on the page, and up to twelve kept in the clock's applet, which opens when you click the clock.
+
+### Command line
+
+Type `/` in the search box to list the commands that widgets add, found by fuzzy search; Tab takes the only match.
+
+| Command                            | What it does                         |
+| ---------------------------------- | ------------------------------------ |
+| `/productivity:todo buy milk`      | Add an item to the To-do checklist   |
+| `/productivity:note Call the bank` | Add a text note                      |
+| `/productivity:check 2`            | Tick item 2 (`uncheck` untick it)    |
+| `/productivity:del 2`              | Delete item 2 (`clear` removes done) |
+| `/bookmarks:add`, `open`, `del`    | Manage bookmarks from the keyboard   |
+
+A name only one widget has works without the namespace.
+
+### Look and feel
+
+- Light, dark or follow the system, plus **12 color schemes**: Classic, Gruvbox, Mono, Nord, Solarized, Everforest, GitHub, One, Monokai, Ayu, Kanagawa, Material and Flexoki, each with light and dark colors. Or build a custom scheme and pick every color.
+- Wallpaper: colors, patterns, artwork, or your own picture.
+- **Arrange widgets** on a grid: move and resize them. Wide and tall screens keep their own layout.
+
+### Your data
+
+- Settings sync through the browser's sync storage.
+- Export and import settings as a versioned JSON file. Files from earlier versions still load and are repaired where possible.
+
+## More screenshots
+
+<p align="center">
+<a href="asset/screenshots/checklist-desktop-dark.png"><img src="asset/screenshots/checklist-desktop-dark.png" width="32%" alt="A checklist in the Notes app"/></a>
+<a href="asset/screenshots/clock-applet-dark.png"><img src="asset/screenshots/clock-applet-dark.png" width="32%" alt="The world clock applet"/></a>
+<a href="asset/screenshots/commandline-light.png"><img src="asset/screenshots/commandline-light.png" width="32%" alt="Commands in the search box"/></a>
+<a href="asset/screenshots/themes-settings-dark.png"><img src="asset/screenshots/themes-settings-dark.png" width="32%" alt="Color schemes in settings"/></a>
+<a href="asset/screenshots/wallpaper-settings-light.png"><img src="asset/screenshots/wallpaper-settings-light.png" width="32%" alt="Wallpaper settings"/></a>
+<a href="asset/screenshots/tablet-arrange-light.png"><img src="asset/screenshots/tablet-arrange-light.png" width="32%" alt="Arranging widgets on a tablet"/></a>
+</p>
+<p align="center">
+<a href="asset/screenshots/phone-home-light.png"><img src="asset/screenshots/phone-home-light.png" width="18%" alt="Phone home"/></a>
+<a href="asset/screenshots/phone-notes-dark.png"><img src="asset/screenshots/phone-notes-dark.png" width="18%" alt="Notes on a phone"/></a>
+<a href="asset/screenshots/phone-checklist-light.png"><img src="asset/screenshots/phone-checklist-light.png" width="18%" alt="A checklist on a phone"/></a>
+<a href="asset/screenshots/tablet-home-dark.png"><img src="asset/screenshots/tablet-home-dark.png" width="22%" alt="Tablet home"/></a>
+</p>
 
 ## Installation
 
-### Available on:
+### From a store
 
 - [Chrome Web Store](https://chromewebstore.google.com/detail/gegjomjnkboaliomeoedmdgefofeplgc?utm_source=item-share-cb)
 - [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/getstarted-startpage/)
 
-### Manual Installation For Testing Purposes
+### From a release (for testing)
 
 1. Go to [Latest Release](https://github.com/mralpha786/getstarted/releases/latest)
 2. Download the `.zip` for your browser:
@@ -88,7 +130,7 @@ This extension works across Chrome, Firefox, and Safari. Your settings are autom
 3. Go to `Developer` and click Add Temporary Extension
 4. Select the extracted folder and enable extension.
 
-## 🛠️ Development
+## Development
 
 Requirements: Node.js 26 and pnpm 12.
 
@@ -108,13 +150,20 @@ pnpm dev:firefox  # the same in Firefox
 
 Before the first `pnpm verify`, run `pnpm exec playwright install chromium`.
 
-See [the architecture guide](docs/ARCHITECTURE.md) for the layout of the code and how to release.
+See [the architecture guide](docs/ARCHITECTURE.md) for the layout of the code and how to release. `pnpm screenshots` regenerates the images in `asset/screenshots/`.
 
-# Contributions
+## Documentation
 
-Contributions are welcome. Please open an issue to discuss any changes before submitting a pull request. Ensure code is linted, tested, and adheres to the project's style.
+- [Architecture and releasing](docs/ARCHITECTURE.md)
+- [Writing a widget](docs/WIDGETS.md)
+- [Accessibility](docs/ACCESSIBILITY.md)
+- [Changelog](CHANGELOG.md)
 
-# Donation
+## Contributing
+
+Contributions are welcome. Please open an issue to discuss a change before sending a pull request, and make sure `pnpm verify` passes.
+
+## Support
 
 If you find this extension helpful and would like to support its ongoing development, consider making a donation. Your contribution helps cover the costs of development, testing, browser publishing fees, and maintaining the project over time.
 
@@ -124,6 +173,6 @@ If you find this extension helpful and would like to support its ongoing develop
 
 Thank you for your support!
 
-# License
+## License
 
 MIT License - see [LICENSE](./LICENSE) for details.
