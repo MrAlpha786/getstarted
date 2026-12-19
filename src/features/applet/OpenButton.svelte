@@ -13,7 +13,7 @@
 <button
 	type="button"
 	class={[
-		'text-muted-foreground/70 hover:text-foreground focus-visible:text-foreground cursor-pointer rounded p-1 transition-colors',
+		'text-muted-foreground/70 hover:text-foreground focus-visible:text-foreground cursor-pointer rounded p-1.5 transition-colors',
 		className
 	]}
 	aria-label={label}

@@ -407,11 +407,11 @@
 		</Carousel.Content>
 	</Carousel.Root>
 
-	<div class="flex h-5 shrink-0 items-center justify-center">
+	<div class="flex h-6 shrink-0 items-center justify-center">
 		{#if pages.length > 1}
 			{#each { length: pages.length }, page (page)}
 				<button
-					class="group/dot cursor-pointer p-1"
+					class="group/dot flex size-6 cursor-pointer items-center justify-center"
 					aria-label="Page {page + 1}"
 					aria-current={page === current}
 					onclick={() => api?.scrollTo(page)}

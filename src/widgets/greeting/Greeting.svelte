@@ -22,7 +22,7 @@
 			<button
 				class="text-base-100 bg-base-content max-w-[70%] cursor-pointer truncate rounded-full px-[0.45em] align-bottom"
 				onclick={() => theme.toggle()}
-				aria-label="Theme Toggle"
+				aria-label="{store.value.name}. Theme Toggle"
 			>
 				{store.value.name}
 			</button>

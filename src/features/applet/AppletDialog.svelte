@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { getWidgets } from '@/features/grid/context';
-	import { applet } from './applet.svelte';
+	import { applet, returnFocus } from './applet.svelte';
 
 	const widgets = getWidgets();
 	const widget = $derived(widgets.find((other) => other.id === applet.widget && other.applet));
@@ -23,6 +23,10 @@
 			app ? 'h-[min(44rem,92dvh)] sm:max-w-4xl' : 'h-[min(42rem,88dvh)] sm:max-w-2xl'
 		]}
 		data-applet={widget?.id}
+		onCloseAutoFocus={(event) => {
+			event.preventDefault();
+			returnFocus();
+		}}
 	>
 		{#if widget?.applet}
 			{#if app}

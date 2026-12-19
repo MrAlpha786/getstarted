@@ -4,6 +4,9 @@
 
 ### Features
 
+- Accessibility: every page, dialog and applet is scanned for WCAG 2.2 AA in the tests, in both
+  color modes. Focus returns to where it was when an applet closes, targets are at least 24 pixels,
+  names match what is shown, and less motion is respected (docs/ACCESSIBILITY.md).
 - Bookmarks are one grid of site icons with names, with as many rows to a page as
   the widget's height holds (two to start with), ending in an Add tile.
   Swipe, use the wheel or the dots to turn pages.

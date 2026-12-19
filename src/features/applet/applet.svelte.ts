@@ -1,8 +1,18 @@
 /** The applet that is open, by the id of the widget it belongs to. Only one is, at a time. */
 export const applet = $state({ widget: null as string | null, detail: null as string | null });
 
+let opener: HTMLElement | null = null;
+
+/** Gives focus back to what opened the applet, if it is still there. */
+export function returnFocus() {
+	if (opener?.isConnected) opener.focus();
+	opener = null;
+}
+
 /** `detail` is for the applet to read, such as which of its notes to show. */
 export function openApplet(id: string, detail?: string) {
+	// Where focus goes back to when the applet is closed.
+	if (document.activeElement instanceof HTMLElement) opener = document.activeElement;
 	applet.widget = id;
 	applet.detail = detail ?? null;
 }

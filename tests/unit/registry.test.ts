@@ -34,6 +34,26 @@ describe('widget registry', () => {
 		expect(list.errors).toEqual([]);
 	});
 
+	it('carries a widget’s applet and how it looks, and loads it only when asked', async () => {
+		const list = createRegistry();
+		let loaded = 0;
+		const applet = (() => {
+			loaded++;
+			return Promise.resolve({ default: (() => {}) as never });
+		}) as ComponentLoader;
+		list.add(widget('notes', { applet, appletStyle: 'app' }));
+		list.add(widget('plain'));
+		const [notes, plain] = list.widgets;
+		expect(notes?.appletStyle).toBe('app');
+		expect(plain?.applet).toBeUndefined();
+		expect(loaded).toBe(0);
+		await notes!.applet!();
+		expect(loaded).toBe(1);
+		// The clock and productivity have one.
+		const ids = registry.widgets.filter((w) => w.applet).map((w) => w.id);
+		expect(ids.sort()).toEqual(['clock', 'productivity']);
+	});
+
 	it('leaves out what is wrong and keeps the rest', () => {
 		const list = createRegistry();
 		list.add(widget('clock'));
