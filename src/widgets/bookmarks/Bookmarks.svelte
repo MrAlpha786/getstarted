@@ -12,18 +12,12 @@
 	import type { CarouselAPI } from '$lib/components/ui/carousel/context';
 	import { widgetState } from '@/core/widget-state.svelte';
 	import type { BookmarkInput } from './bookmark-input';
-	import {
-		addBookmark,
-		changeBookmark,
-		inOrder,
-		removeBookmark,
-		restoreBookmark,
-		setOrder
-	} from './changes';
+	import * as actions from './actions';
+	import { inOrder } from './changes';
 	import config from './config';
 	import Favicon from './Favicon.svelte';
 	import { releaseIcons } from './icons';
-	import type { Bookmark, Card } from './model';
+	import type { Bookmark } from './model';
 
 	const store = widgetState(config);
 	const cards = $derived(store.value.cards);
@@ -117,21 +111,25 @@
 		};
 	}
 
-	/** Returns whether the change was saved. */
-	async function save(change: (cards: Card[]) => void) {
-		const { cards } = store.copy();
-		change(cards);
-		const error = await store.save({ cards });
-		if (!error) return true;
-		pages = stored();
-		toast.error(error);
-		return false;
+	/**
+	 * What the grid does is in actions.ts, as it is for the commands. Returns whether the change was
+	 * saved; if not, the page goes back to what is stored, with a message.
+	 */
+	async function attempt(run: () => Promise<unknown>) {
+		try {
+			await run();
+			return true;
+		} catch (error) {
+			pages = stored();
+			toast.error((error as Error).message);
+			return false;
+		}
 	}
 
 	async function submit(value: BookmarkInput) {
 		const { key } = dialog;
-		if (key !== null) return void save((next) => changeBookmark(next, key, value));
-		if (!(await save((next) => addBookmark(next, value)))) return;
+		if (key !== null) return void attempt(() => actions.edit(key, value));
+		if (!(await attempt(() => actions.add(value)))) return;
 		// Show the page it landed on.
 		await tick();
 		api?.reInit();
@@ -139,14 +137,7 @@
 	}
 
 	// Deleting is immediate, and can be taken back from the message that follows.
-	async function remove(key: string) {
-		let removed: ReturnType<typeof removeBookmark> = null;
-		if (!(await save((next) => (removed = removeBookmark(next, key)))) || !removed) return;
-		const gone: NonNullable<ReturnType<typeof removeBookmark>> = removed;
-		toast(`Deleted ${gone.bookmark.label}`, {
-			action: { label: 'Undo', onClick: () => save((next) => restoreBookmark(next, gone)) }
-		});
-	}
+	const remove = (key: string) => attempt(() => actions.remove(key));
 
 	function onPress(event: PointerEvent, key: string) {
 		if (event.button !== 0 || (event.target as Element).closest('[data-pencil]')) return;
@@ -259,7 +250,7 @@
 				return void remove(info.id);
 			}
 			const order = keys();
-			void save((next) => setOrder(next, order));
+			void attempt(() => actions.move(order));
 		});
 	}
 
@@ -272,7 +263,7 @@
 		if (!event.shiftKey || !step || !order[target]) return;
 		event.preventDefault();
 		[order[index], order[target]] = [order[target]!, order[index]!];
-		await save((next) => setOrder(next, order));
+		await attempt(() => actions.move(order));
 		// The icon may have gone to another page, and lost the focus on the way.
 		await tick();
 		root?.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus();

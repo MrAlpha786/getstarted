@@ -5,13 +5,19 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import { arrange } from '@/features/grid/arrange.svelte';
 	import { getWidgets } from '@/features/grid/context';
-	import { isEnabled, setEnabled } from '@/features/grid/enabled.svelte';
+	import { dependencyInfo, hasInfo } from '@/features/grid/dependencies';
+	import { isActive, isEnabled, setEnabled } from '@/features/grid/enabled.svelte';
 	import type { RegisteredWidget } from '@/features/grid/registry';
 	import { settingsPanel } from './panel.svelte';
+	import WidgetInfo from './WidgetInfo.svelte';
 
 	const widgets = getWidgets();
 	const open = $derived(widgets.find((widget) => widget.id === settingsPanel.widget));
 	let error = $state('');
+	const info = (widget: RegisteredWidget) =>
+		dependencyInfo(widget, widgets, (id) => isActive(id, widgets));
+	/** A widget has a page of its own when it has settings, or something to tell. */
+	const hasPage = (widget: RegisteredWidget) => !!widget.settings || hasInfo(info(widget));
 
 	async function toggle(id: string, enabled: boolean) {
 		error = await setEnabled(id, enabled);
@@ -41,7 +47,7 @@
 {/snippet}
 
 <div class="grid gap-4">
-	{#if open?.settings}
+	{#if open && hasPage(open)}
 		<div class="flex items-center gap-2">
 			<Button
 				variant="ghost"
@@ -56,16 +62,22 @@
 			<h3 class="flex-1 text-sm font-semibold">{open.name}</h3>
 			{@render enableSwitch(open)}
 		</div>
-		{#await open.settings() then { default: Page }}
-			<Page id={open.id} />
-		{/await}
+		{#if open.settings}
+			<!-- The read-only sections come last, so they wait for the settings above them. -->
+			{#await open.settings() then { default: Page }}
+				<Page id={open.id} />
+				<WidgetInfo info={info(open)} />
+			{/await}
+		{:else}
+			<WidgetInfo info={info(open)} />
+		{/if}
 	{:else}
-		<ul class="divide-y rounded-xl border">
+		<ul class="divide-y overflow-hidden rounded-xl border">
 			{#each widgets as widget (widget.id)}
 				<li class="flex min-h-12 items-center gap-3 pr-3">
-					{#if widget.settings}
+					{#if hasPage(widget)}
 						<button
-							class="hover:bg-muted flex flex-1 cursor-pointer items-center justify-between gap-2 self-stretch rounded-[inherit] border-r px-3 text-left text-sm"
+							class="hover:bg-muted flex flex-1 cursor-pointer items-center justify-between gap-2 self-stretch border-r px-3 text-left text-sm focus-visible:-outline-offset-2"
 							aria-label="{widget.name} settings"
 							onclick={() => (settingsPanel.widget = widget.id)}
 							{@attach focusOnReturn(widget.id)}

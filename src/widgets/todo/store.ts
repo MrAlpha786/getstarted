@@ -1,3 +1,4 @@
+import { createQueue } from '@/core/queue';
 import { storedValue } from '@/platform/storage';
 import { readTasks, type Task } from './list';
 
@@ -8,17 +9,39 @@ import { readTasks, type Task } from './list';
 const stored = storedValue<Task[]>('todoList');
 const listeners = new Set<(tasks: Task[]) => void>();
 let watching = false;
+/** Changes wait for the one before, whether it came from the widget or from a command. */
+const queue = createQueue();
 
 const tell = (tasks: Task[]) => listeners.forEach((listener) => listener(tasks));
 
 export const getTasks = async () => readTasks(await stored.get());
 
 /** Rejects, changing nothing, if the browser refuses to store them. */
-export async function setTasks(value: unknown) {
-	const tasks = readTasks(value);
-	await stored.set(tasks);
-	tell(tasks);
-}
+export const setTasks = (value: unknown) =>
+	queue(async () => {
+		const tasks = readTasks(value);
+		await stored.set(tasks);
+		tell(tasks);
+	});
+
+/**
+ * Changes the list one step at a time, each starting from what the last one saved. The change is
+ * shown at once and taken back if it cannot be stored, when this rejects. Resolves to the list as
+ * it was and as it is.
+ */
+export const changeTasks = (change: (tasks: Task[]) => Task[]) =>
+	queue(async () => {
+		const before = await getTasks();
+		const after = readTasks(change(before));
+		tell(after);
+		try {
+			await stored.set(after);
+		} catch (error) {
+			tell(before);
+			throw error;
+		}
+		return { before, after };
+	});
 
 /** Calls back on every change, here or in another tab, until the returned function is called. */
 export function watchTasks(listener: (tasks: Task[]) => void) {

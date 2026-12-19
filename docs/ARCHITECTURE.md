@@ -10,6 +10,7 @@ src/
   entrypoints/newtab/   HTML page and startup code (WXT's entrypoint, also the web build's root)
   app/                  App.svelte (page layout) and global styles
   features/
+    commandline/        what the search box understands: `/commands` that widgets add (docs/WIDGETS.md)
     grid/               the screen's grid: where widgets sit, and arranging them (layout.ts)
     settings/           the settings bar and backup
     theme/              theme section: light/dark/system and color schemes (schemes.ts)

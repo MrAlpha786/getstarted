@@ -9,12 +9,13 @@
 	import ThemeSection from '@/features/theme/ThemeSection.svelte';
 	import AboutPanel from './AboutPanel.svelte';
 	import BackupSection from './BackupSection.svelte';
-	import GeneralSection from './GeneralSection.svelte';
+
 	import { settingsPanel } from './panel.svelte';
+	import WidgetsSection from './WidgetsSection.svelte';
 
 	const sections = [
 		{ id: 'theme', title: 'Theme', icon: Palette, content: ThemeSection },
-		{ id: 'general', title: 'General', icon: SlidersHorizontal, content: GeneralSection },
+		{ id: 'widgets', title: 'Widgets', icon: SlidersHorizontal, content: WidgetsSection },
 		{ id: 'backup', title: 'Backup', icon: HardDriveDownload, content: BackupSection },
 		{ id: 'about', title: 'About', icon: Info, content: AboutPanel }
 	];

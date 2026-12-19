@@ -8,7 +8,7 @@ const done = (page: Page) => page.getByRole('button', { name: 'Done' }).click();
 async function arrange(page: Page) {
 	await expect(widget(page, 'bookmarks')).toBeVisible();
 	const before = await box(page, 'bookmarks');
-	await openSettings(page, 'General');
+	await openSettings(page, 'Widgets');
 	await page.getByRole('button', { name: 'Arrange widgets' }).click();
 	await expect(page.getByRole('toolbar', { name: 'Arrange widgets' })).toBeVisible();
 	// The page has its full width back once the settings bar is gone.
@@ -116,7 +116,7 @@ test('keeps a separate layout for a tall screen, and Reset restores it', async (
 
 test('switches a widget off and on again, keeping its place', async ({ page }) => {
 	const before = await box(page, 'greeting');
-	await openSettings(page, 'General');
+	await openSettings(page, 'Widgets');
 	const toggle = page.getByRole('switch', { name: 'Show Greeting' });
 	// Its track is all there is to see of it.
 	await expect(toggle).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -125,14 +125,14 @@ test('switches a widget off and on again, keeping its place', async ({ page }) =
 
 	await page.reload();
 	await expect(widget(page, 'greeting')).toHaveCount(0);
-	await openSettings(page, 'General');
+	await openSettings(page, 'Widgets');
 	await toggle.click();
 	await page.getByRole('button', { name: 'Close settings' }).click();
 	await expect.poll(() => box(page, 'greeting')).toEqual(before);
 });
 
 test('keeps each widget’s settings on its own page', async ({ page }) => {
-	await openSettings(page, 'General');
+	await openSettings(page, 'Widgets');
 	await expect(page.getByLabel('Your name')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Greeting settings' }).click();
 	await expect(page.getByLabel('Your name')).toBeVisible();
@@ -150,7 +150,7 @@ test('loads no code for a widget that is switched off', async ({ page }) => {
 	// Nor is the settings bar loaded before it is opened.
 	expect(loaded('SettingsPanel')).toBe(false);
 
-	await openSettings(page, 'General');
+	await openSettings(page, 'Widgets');
 	await page.getByRole('switch', { name: 'Show Bookmarks' }).click();
 	scripts.length = 0;
 	await page.reload();

@@ -1,3 +1,4 @@
+import { defineCommands } from '@/features/commandline/define';
 import { defineWidget } from '@/features/grid/define';
 
 /** Room for two rows of icons and the page dots, in pixels. */
@@ -22,5 +23,25 @@ export default defineWidget({
 		y: 9,
 		h: cell.height > 0 ? Math.min(Math.max(Math.ceil(ICONS / cell.height), 3), 11) : 9
 	}),
-	order: 30
+	order: 30,
+	commands: defineCommands([
+		{
+			name: 'add',
+			description: 'Add a bookmark at the end',
+			args: '<url> [name]',
+			run: async (args) => (await import('./commands')).add(args)
+		},
+		{
+			name: 'open',
+			description: 'Go to a bookmark, by its name',
+			args: '<name>',
+			run: async (args) => (await import('./commands')).open(args)
+		},
+		{
+			name: 'del',
+			description: 'Delete a bookmark, by its name',
+			args: '<name>',
+			run: async (args) => (await import('./commands')).del(args)
+		}
+	])
 });

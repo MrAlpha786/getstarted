@@ -11,17 +11,9 @@
 	import { messages } from '@/components/messages';
 	import { widgetState } from '@/core/widget-state.svelte';
 	import config from './config';
-	import {
-		addTask,
-		changeTask,
-		dueText,
-		LONGEST,
-		reorder,
-		showTasks,
-		type Filter,
-		type Task
-	} from './list';
-	import { getTasks, setTasks, watchTasks } from './store';
+	import * as actions from './actions';
+	import { dueText, LONGEST, numbered, showTasks, type Filter, type Task } from './list';
+	import { getTasks, watchTasks } from './store';
 
 	const flipDurationMs = 150;
 	const filters: { id: Filter; name: string }[] = [
@@ -46,19 +38,23 @@
 
 	// What is on screen. A drag changes it before anything is saved.
 	let shown = $derived(showTasks(tasks, filter, options.value.doneLast));
+	// What the commands call each task, shown beside it.
+	const numbers = $derived(
+		new Map(numbered(tasks, options.value.doneLast).map((task, index) => [task.id, index + 1]))
+	);
 	const open = $derived(tasks.filter((task) => !task.done).length);
 	const finished = $derived(tasks.length - open);
 
-	/** Shown at once, and taken back if it cannot be stored. */
-	async function save(next: Task[]) {
-		const before = tasks;
-		tasks = next;
+	/**
+	 * What the buttons do is in actions.ts, as it is for the commands. A change shows at once and is
+	 * taken back, with a message, if it cannot be stored.
+	 */
+	async function attempt(run: () => Promise<unknown>) {
 		try {
-			await setTasks(next);
+			await run();
 			return true;
-		} catch {
-			tasks = before;
-			toast.error('Could not save. The list may be full: clear some finished tasks.');
+		} catch (error) {
+			toast.error((error as Error).message);
 			return false;
 		}
 	}
@@ -69,20 +65,12 @@
 		if (!loaded || !text.trim()) return;
 		draft = '';
 		if (filter === 'done') filter = 'all';
-		if (!(await save(addTask(tasks, text, options.value.addAtTop)))) draft = text;
-	}
-
-	function removeWithUndo(gone: (task: Task) => boolean, message: string) {
-		const before = tasks;
-		void save(tasks.filter((task) => !gone(task))).then((saved) => {
-			if (!saved) return;
-			toast(message, { action: { label: 'Undo', onClick: () => save(before) } });
-		});
+		if (!(await attempt(() => actions.add(text)))) draft = text;
 	}
 
 	function remove(task: Task) {
 		editing = null;
-		removeWithUndo((other) => other.id === task.id, `Deleted ${task.text}`);
+		void attempt(() => actions.remove(task.id));
 	}
 
 	function finishEdit(event: SubmitEvent | FocusEvent, task: Task) {
@@ -97,7 +85,7 @@
 		if (!text) return remove(task);
 		const due = String(data.get('due')) || undefined;
 		if (text !== task.text || due !== task.due) {
-			void save(changeTask(tasks, task.id, { text, due }));
+			void attempt(() => actions.update(task.id, { text, due }));
 		}
 	}
 
@@ -120,12 +108,8 @@
 
 	function onDrop(event: CustomEvent<DndEvent<Task>>) {
 		shown = event.detail.items;
-		void save(
-			reorder(
-				tasks,
-				shown.map((task) => task.id)
-			)
-		);
+		const ids = shown.map((task) => task.id);
+		void attempt(() => actions.move(ids));
 	}
 
 	const small = 'text-muted-foreground hover:text-foreground cursor-pointer rounded p-0.5';
@@ -161,16 +145,23 @@
 		>
 			{#each shown as task (task.id)}
 				<li
-					class="group flex items-center gap-1 py-0.5"
+					class="group before:text-muted-foreground flex items-center gap-1 py-0.5 before:order-0 before:min-w-[1.5ch] before:text-right before:text-xs before:tabular-nums before:content-[attr(data-number)]"
+					data-number={numbers.get(task.id)}
 					animate:flip={{ duration: flipDurationMs }}
 				>
-					<span use:dragHandle class={[small, quiet, 'cursor-grab']} aria-label="Move {task.text}">
+					<span
+						use:dragHandle
+						class={[small, quiet, '-order-2 cursor-grab']}
+						aria-label="Move {task.text}"
+					>
 						<GripVertical class="size-3.5" />
 					</span>
 					<Checkbox
-						class="cursor-pointer"
+						class="-order-1 cursor-pointer"
 						aria-label="Done: {task.text}"
-						bind:checked={() => task.done, (done) => save(changeTask(tasks, task.id, { done }))}
+						bind:checked={
+							() => task.done, (done) => attempt(() => actions.update(task.id, { done }))
+						}
 					/>
 
 					{#if editing === task.id}
@@ -226,7 +217,7 @@
 							class={[small, !task.important && quiet, task.important && 'text-foreground']}
 							aria-label="Important: {task.text}"
 							aria-pressed={task.important}
-							onclick={() => save(changeTask(tasks, task.id, { important: !task.important }))}
+							onclick={() => attempt(() => actions.update(task.id, { important: !task.important }))}
 						>
 							<Star class={['size-3.5', task.important && 'fill-current']} />
 						</button>
@@ -252,10 +243,7 @@
 				</button>
 			{/each}
 			{#if finished > 0}
-				<button
-					class={[small, 'ml-auto px-1.5']}
-					onclick={() => removeWithUndo((task) => task.done, `Cleared ${finished} finished`)}
-				>
+				<button class={[small, 'ml-auto px-1.5']} onclick={() => attempt(actions.clearFinished)}>
 					Clear finished
 				</button>
 			{/if}
