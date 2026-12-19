@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.4.0-alpha.1 - Pre-release (2026-12-19)
+
 ### Features
 
 - Accessibility: every page, dialog and applet is scanned for WCAG 2.2 AA in the tests, in both
