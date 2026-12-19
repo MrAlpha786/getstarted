@@ -8,6 +8,7 @@ import { inOrder } from '@/widgets/bookmarks/changes';
 import * as bookmarkActions from '@/widgets/bookmarks/actions';
 import * as bookmarkCommands from '@/widgets/bookmarks/commands';
 import bookmarksConfig from '@/widgets/bookmarks/config';
+import todoConfig from '@/widgets/todo/config';
 import { parseDue } from '@/widgets/todo/list';
 import { collectCommands, execute, resolve } from '@/features/commandline/commands';
 import { COMMANDLINE_WIDGET, usage, type Command } from '@/features/commandline/define';
@@ -443,6 +444,7 @@ describe('more to-do list commands', () => {
 
 	beforeEach(async () => {
 		localStorage.clear();
+		await userConfig.save(structuredClone(defaultConfig));
 		await setTasks([task('a'), task('b', { done: true }), task('c')]);
 	});
 
@@ -480,6 +482,29 @@ describe('more to-do list commands', () => {
 		for (const bad of ['1', '1 soon', '1 2030-02-30', '1 2030-5-1', '1 today please']) {
 			await expect(due(bad)).rejects.toThrow('Give a day');
 		}
+	});
+
+	it('numbers by the sort the widget is set to, so that a number is what is on screen', async () => {
+		await widgetState(todoConfig).save({ sort: 'due' });
+		await setTasks([
+			task('a'),
+			task('b', { due: '2026-02-01' }),
+			task('c', { due: '2026-01-01' }),
+			task('d', { done: true, due: '2025-01-01' })
+		]);
+		// Listed as c, b, a, then the finished d.
+		expect(await star('1')).toBe('Starred: c');
+		expect(await edit('2 later')).toBe('Changed to: later');
+		expect(await check('3')).toBe('Finished: a');
+		expect((await read()).map((t) => [t.id, t.text, t.important, t.done])).toEqual([
+			['a', 'a', false, true],
+			['b', 'later', false, false],
+			['c', 'c', true, false],
+			['d', 'd', false, true]
+		]);
+		await widgetState(todoConfig).save({ sort: 'manual' });
+		// Now b, c, then the finished a and d.
+		expect(await star('1')).toBe('Starred: later');
 	});
 
 	it('/todo:clear deletes the finished tasks, and only those', async () => {

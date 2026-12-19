@@ -13,7 +13,8 @@ import { getTasks } from './store';
 /** The task a number names, as the widget shows it. */
 async function find(number: string, usage: string): Promise<Task> {
 	if (!/^\d+$/.test(number)) throw new Error(`Give the number of a task: ${usage}`);
-	const tasks = numbered(await getTasks(), widgetState(config).value.doneLast);
+	const { doneLast, sort } = widgetState(config).value;
+	const tasks = numbered(await getTasks(), doneLast, sort);
 	const task = tasks[Number(number) - 1];
 	if (!task) throw new Error(`There is no task ${Number(number)}`);
 	return task;
