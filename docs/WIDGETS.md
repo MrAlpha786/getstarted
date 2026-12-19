@@ -95,7 +95,7 @@ commands: defineCommands([
 
 **One code for buttons and commands.** A command must not redo what the widget's own buttons
 do. Put what can be done to the widget's data in `actions.ts`, and call it from both the component
-and the command (see `widgets/todo/` and `widgets/bookmarks/`); the command only reads what was
+and the command (see `widgets/productivity/` and `widgets/bookmarks/`); the command only reads what was
 typed and says what happened. A delete is then undoable from either, because the action itself
 shows the message with Undo: return nothing from such a command, so that there is one message, not
 two. Changes that read, change and save the same data go through `createQueue` (`@/core/queue`), so
@@ -113,7 +113,7 @@ what it may have meant (`Did you mean /note:save?`). A line that only looks like
 
 **Suggestions.** Typing `/` lists the commands. What follows is matched fuzzily against
 `namespace:name`: the name itself, then names and namespaces that start so, then letters found
-inside, then letters in order (`tn` finds `todo:new`; the first of them must begin the namespace or
+inside, then letters in order (`pt` finds `productivity:todo`; the first of them must begin the namespace or
 the name). Tab takes the only match; among several it first picks the best, and the next Tab takes
 it. The arrow keys pick one, Enter takes the picked one (it is not run), a click takes it, and
 Escape closes the list. Once a command is typed in full, its `args` and `description` stay under
@@ -122,6 +122,18 @@ the box, so write both for a reader who has not seen your widget.
 The commands exist only while the search widget, which hosts the command line, is on. It is a
 _core_ widget, and its page under Settings, Widgets says what goes quiet without it. It stays on the
 grid like any other widget.
+
+## Applets
+
+A widget can have a larger view, an **applet**, that opens in a dialog. It is still a widget: it only
+adds `applet: () => import('./Applet.svelte')` to `widget.ts`, loaded when first opened, and the
+dialog is shared (`features/applet`). Make the widget itself small and let a click open the rest:
+`{@attach opens(id)}` on its box opens the applet for a click anywhere that is not a button, a link
+or a field (nor a text selection), and `<OpenButton {id} label="…" />` is the small icon that shows
+there is more. `openApplet(id, detail)` opens it on something in particular, which the applet reads as
+its `detail` prop; `appletStyle: 'app'` makes the dialog wide and bare, for an applet with a layout of
+its own. The productivity widget (its notes) and the clock (more world clocks than the page
+shows) do this.
 
 ## Depending on other widgets
 

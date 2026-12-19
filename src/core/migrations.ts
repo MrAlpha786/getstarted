@@ -31,7 +31,9 @@ function intoWidgets(data: Data): Data {
 			const places = Object.fromEntries(
 				(['landscape', 'portrait'] as const).flatMap((orientation) => {
 					const saved = isObject(layout) ? layout[orientation] : undefined;
-					const rect = isObject(saved) ? saved[spec.id] : undefined;
+					const rect = isObject(saved)
+						? [spec.id, ...(spec.aliases ?? [])].map((id) => saved[id]).find(Boolean)
+						: undefined;
 					return rect ? [[orientation, rect]] : [];
 				})
 			);
@@ -47,11 +49,19 @@ function intoWidgets(data: Data): Data {
 	return { ...rest, widgets };
 }
 
+// The to-do list became the productivity widget: its settings and place move with it.
+function productivity(data: Data): Data {
+	if (!isObject(data.widgets) || !isObject(data.widgets.todo)) return data;
+	const { todo, ...rest } = data.widgets;
+	return { ...data, widgets: { ...rest, productivity: rest.productivity ?? todo } };
+}
+
 // For changes of shape, such as a renamed field. Append at the end; never edit released ones.
 // A new optional field needs no migration: give it a default in the schema.
 const migrations: Migration[] = [
 	{ id: 30250820, up: (data) => data },
-	{ id: 30261218, up: intoWidgets }
+	{ id: 30261218, up: intoWidgets },
+	{ id: 30261219, up: productivity }
 ];
 
 export const latestMigrationId = migrations.at(-1)!.id;

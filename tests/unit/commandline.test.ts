@@ -8,8 +8,7 @@ import { inOrder } from '@/widgets/bookmarks/changes';
 import * as bookmarkActions from '@/widgets/bookmarks/actions';
 import * as bookmarkCommands from '@/widgets/bookmarks/commands';
 import bookmarksConfig from '@/widgets/bookmarks/config';
-import todoConfig from '@/widgets/todo/config';
-import { parseDue } from '@/widgets/todo/list';
+import { isTodo, newNote } from '@/widgets/productivity/list';
 import { collectCommands, execute, resolve } from '@/features/commandline/commands';
 import { COMMANDLINE_WIDGET, usage, type Command } from '@/features/commandline/define';
 import { searchCommands } from '@/features/commandline/fuzzy';
@@ -19,9 +18,8 @@ import { defineWidget, type ComponentLoader } from '@/features/grid/define';
 import { dependencyInfo, dependents, hasInfo } from '@/features/grid/dependencies';
 import { isActive, setEnabled } from '@/features/grid/enabled.svelte';
 import { createRegistry } from '@/features/grid/registry';
-import * as todoActions from '@/widgets/todo/actions';
-import * as todoCommands from '@/widgets/todo/commands';
-import { getTasks, setTasks, watchTasks } from '@/widgets/todo/store';
+import * as actions from '@/widgets/productivity/actions';
+import { getNotes, setNotes, watchNotes } from '@/widgets/productivity/store';
 import { registry } from '@/widgets/registry';
 
 vi.mock('@/platform/navigate', () => ({ openUrl: vi.fn() }));
@@ -251,93 +249,6 @@ describe('suggestions', () => {
 	});
 });
 
-const { add, check, del } = todoCommands;
-
-describe('the to-do list commands', () => {
-	const texts = async () => (await getTasks()).map((task) => task.text);
-	const todo = () => collectCommands(registry.widgets).commands;
-	const task = (id: string, done = false) => ({ id, text: id, done, important: false });
-
-	beforeEach(() => localStorage.clear());
-
-	it('are offered under the widget’s name', () => {
-		expect(ids(todo().filter((c) => c.namespace === 'todo'))).toEqual([
-			'todo:new',
-			'todo:check',
-			'todo:uncheck',
-			'todo:star',
-			'todo:edit',
-			'todo:due',
-			'todo:del',
-			'todo:clear'
-		]);
-		expect(collectCommands(registry.widgets).errors).toEqual([]);
-	});
-
-	it('/todo:new adds a task, and asks for one', async () => {
-		expect(await add('  buy milk ')).toBe('Added: buy milk');
-		await add('walk');
-		expect(await texts()).toEqual(['buy milk', 'walk']);
-		await expect(add('  ')).rejects.toThrow('/todo:new <text>');
-		await expect(add('x'.repeat(201))).rejects.toThrow('at most 200');
-		expect(await texts()).toEqual(['buy milk', 'walk']);
-	});
-
-	it('/todo:check finishes the task with that number, as the list numbers them', async () => {
-		// Finished tasks are listed last: b, c, then a.
-		await setTasks([task('a', true), task('b'), task('c')]);
-		expect(await check('1')).toBe('Finished: b');
-		// Now c is first, then a and b.
-		expect(await check('1')).toBe('Finished: c');
-		// All are finished, so they are listed as stored.
-		expect(await check('3')).toBe('Already finished: c');
-		expect(await check('2')).toBe('Already finished: b');
-		expect((await getTasks()).map((t) => [t.id, t.done])).toEqual([
-			['a', true],
-			['b', true],
-			['c', true]
-		]);
-	});
-
-	it('/todo:del removes the task with that number', async () => {
-		await setTasks([task('a'), task('b', true), task('c')]);
-		// Listed as a, c, b.
-		// The message, with its Undo, is the action's, so the command adds none.
-		expect(await del('2')).toBeUndefined();
-		expect(lastToast().message).toBe('Deleted c');
-		expect(await texts()).toEqual(['a', 'b']);
-	});
-
-	it('refuses what is not the number of a task, changing nothing', async () => {
-		await setTasks([task('a'), task('b')]);
-		for (const run of [check, del]) {
-			await expect(run('')).rejects.toThrow('Give the number of a task');
-			await expect(run('x')).rejects.toThrow('Give the number of a task');
-			await expect(run('1 2')).rejects.toThrow('Give the number of a task');
-			await expect(run('-1')).rejects.toThrow('Give the number of a task');
-			await expect(run('0')).rejects.toThrow('There is no task 0');
-			await expect(run('3')).rejects.toThrow('There is no task 3');
-		}
-		expect(await texts()).toEqual(['a', 'b']);
-	});
-
-	it('run from the command line, by namespace or by their unique name', async () => {
-		expect(await execute('/todo:new call mum', todo())).toEqual({
-			kind: 'done',
-			message: 'Added: call mum'
-		});
-		expect(await execute('/new call dad', todo())).toMatchObject({ message: 'Added: call dad' });
-		expect(await execute('/check 1', todo())).toMatchObject({ message: 'Finished: call mum' });
-		expect(await execute('/todo:del 1', todo())).toEqual({ kind: 'done', message: undefined });
-		expect(lastToast().message).toBe('Deleted call dad');
-		expect(await texts()).toEqual(['call mum']);
-		expect(await execute('/todo', todo())).toMatchObject({
-			kind: 'failed',
-			message: expect.stringContaining('Did you mean /todo:check, /todo:clear, /todo:del')
-		});
-	});
-});
-
 describe('widgets that depend on others', () => {
 	const widgets = [
 		{ id: 'search', name: 'Search' },
@@ -431,101 +342,6 @@ describe('widgets that depend on others', () => {
 	});
 });
 
-describe('more to-do list commands', () => {
-	const { uncheck, star, edit, due, clear } = todoCommands;
-	const task = (id: string, changes = {}) => ({
-		id,
-		text: id,
-		done: false,
-		important: false,
-		...changes
-	});
-	const read = async () => await getTasks();
-
-	beforeEach(async () => {
-		localStorage.clear();
-		await userConfig.save(structuredClone(defaultConfig));
-		await setTasks([task('a'), task('b', { done: true }), task('c')]);
-	});
-
-	it('/todo:uncheck takes a finished task back', async () => {
-		// Listed as a, c, b.
-		expect(await uncheck('3')).toBe('Reopened: b');
-		expect(await uncheck('1')).toBe('Not finished yet: a');
-		expect((await read()).map((t) => t.done)).toEqual([false, false, false]);
-	});
-
-	it('/todo:star stars a task, and takes the star off again', async () => {
-		expect(await star('2')).toBe('Starred: c');
-		expect((await read()).find((t) => t.id === 'c')?.important).toBe(true);
-		expect(await star('2')).toBe('Unstarred: c');
-		expect((await read()).find((t) => t.id === 'c')?.important).toBe(false);
-	});
-
-	it('/todo:edit changes the text, keeping the rest', async () => {
-		await edit('1  new   words');
-		const [first] = await read();
-		expect(first).toMatchObject({ id: 'a', text: 'new words', done: false });
-		await expect(edit('1')).rejects.toThrow('Give the new text');
-		await expect(edit('9 x')).rejects.toThrow('There is no task 9');
-		await expect(edit(`1 ${'x'.repeat(201)}`)).rejects.toThrow('at most 200');
-		await expect(edit('words only')).rejects.toThrow('Give the number');
-	});
-
-	it('/todo:due sets, changes and removes a due date', async () => {
-		expect(await due('1 2030-05-17')).toBe('Due 2030-05-17: a');
-		expect((await read())[0]?.due).toBe('2030-05-17');
-		expect(await due('1 none')).toBe('No due date: a');
-		expect((await read())[0]?.due).toBeUndefined();
-		const today = parseDue('today')!;
-		expect(await due('1 Today')).toBe(`Due ${today}: a`);
-		for (const bad of ['1', '1 soon', '1 2030-02-30', '1 2030-5-1', '1 today please']) {
-			await expect(due(bad)).rejects.toThrow('Give a day');
-		}
-	});
-
-	it('numbers by the sort the widget is set to, so that a number is what is on screen', async () => {
-		await widgetState(todoConfig).save({ sort: 'due' });
-		await setTasks([
-			task('a'),
-			task('b', { due: '2026-02-01' }),
-			task('c', { due: '2026-01-01' }),
-			task('d', { done: true, due: '2025-01-01' })
-		]);
-		// Listed as c, b, a, then the finished d.
-		expect(await star('1')).toBe('Starred: c');
-		expect(await edit('2 later')).toBe('Changed to: later');
-		expect(await check('3')).toBe('Finished: a');
-		expect((await read()).map((t) => [t.id, t.text, t.important, t.done])).toEqual([
-			['a', 'a', false, true],
-			['b', 'later', false, false],
-			['c', 'c', true, false],
-			['d', 'd', false, true]
-		]);
-		await widgetState(todoConfig).save({ sort: 'manual' });
-		// Now b, c, then the finished a and d.
-		expect(await star('1')).toBe('Starred: later');
-	});
-
-	it('/todo:clear deletes the finished tasks, and only those', async () => {
-		await expect(clear('x')).rejects.toThrow('no arguments');
-		expect(await clear('')).toBeUndefined();
-		expect(lastToast().message).toBe('Cleared 1 finished');
-		expect((await read()).map((t) => t.id)).toEqual(['a', 'c']);
-		expect(await clear('')).toBe('No finished tasks');
-	});
-
-	it('works out due dates', () => {
-		const now = new Date(2026, 11, 31);
-		expect(parseDue('today', now)).toBe('2026-12-31');
-		expect(parseDue(' Tomorrow ', now)).toBe('2027-01-01');
-		expect(parseDue('2028-02-29')).toBe('2028-02-29');
-		expect(parseDue('2027-02-29')).toBeUndefined();
-		expect(parseDue('none')).toBeNull();
-		expect(parseDue('')).toBeUndefined();
-	});
-});
-
 describe('bookmark commands', () => {
 	const { add: addBookmark, del: delBookmark, open } = bookmarkCommands;
 	const labels = () =>
@@ -587,7 +403,7 @@ describe('bookmark commands', () => {
 		const all = collectCommands(registry.widgets).commands;
 		expect(await execute('/del figma', all)).toMatchObject({
 			kind: 'failed',
-			message: '/del is in several widgets: use /bookmarks:del, /todo:del'
+			message: '/del is in several widgets: use /bookmarks:del, /productivity:del'
 		});
 		expect(await execute('/bookmarks:del figma', all)).toEqual({
 			kind: 'done',
@@ -596,112 +412,145 @@ describe('bookmark commands', () => {
 	});
 });
 
-describe('one code for the widget and the commands', () => {
-	const task = (id: string, changes = {}) => ({
-		id,
-		text: id,
-		done: false,
-		important: false,
-		...changes
-	});
-	const read = async () => (await getTasks()).map((t) => t.id);
-	const texts = async () => (await getTasks()).map((t) => t.text);
+describe('one code for the app and the commands', () => {
+	const item = (id: string, done = false) => ({ id, text: id, done });
+	const commands = () => collectCommands(registry.widgets).commands;
+	/** The items of the To-do checklist. */
+	const todo = async () => (await getNotes()).find(isTodo)?.items ?? [];
+	const names = async () => (await todo()).map((entry) => entry.text);
 
 	beforeEach(async () => {
 		localStorage.clear();
 		toasts.mockClear();
 		vi.mocked(toast.error).mockClear();
 		await userConfig.save(structuredClone(defaultConfig));
-		await setTasks([task('a'), task('b'), task('c'), task('d', { done: true })]);
+		await setNotes([
+			{
+				...newNote('list', 'To-do'),
+				id: 'list',
+				items: [item('a'), item('b'), item('c'), item('d', true)]
+			},
+			{ ...newNote('text', 'Ideas'), id: 'ideas' }
+		]);
 	});
 
-	it('deleting offers Undo the same way from a command and from the widget', async () => {
-		// What the widget's own button calls.
-		await todoActions.remove('b');
-		const fromWidget = lastToast();
-		expect(fromWidget).toMatchObject({ message: 'Deleted b', undo: { label: 'Undo' } });
-		await fromWidget.undo.onClick();
-		expect(await read()).toEqual(['a', 'b', 'c', 'd']);
+	it('deleting offers Undo the same way from a command and from the app', async () => {
+		// What the app's own button calls.
+		await actions.removeItems(
+			'list',
+			(entry) => entry.id === 'b',
+			([gone]) => `Deleted ${gone!.text}`
+		);
+		const fromApp = lastToast();
+		expect(fromApp).toMatchObject({ message: 'Deleted b', undo: { label: 'Undo' } });
+		await fromApp.undo.onClick();
+		expect(await names()).toEqual(['a', 'b', 'c', 'd']);
 
-		// What /todo:del calls.
-		await execute('/todo:del 2', collectCommands(registry.widgets).commands);
+		// What /productivity:del calls.
+		await execute('/productivity:del 2', commands());
 		const fromCommand = lastToast();
 		expect(fromCommand).toMatchObject({ message: 'Deleted b', undo: { label: 'Undo' } });
-		expect(await read()).toEqual(['a', 'c', 'd']);
+		expect(await names()).toEqual(['a', 'c', 'd']);
 		await fromCommand.undo.onClick();
-		expect(await read()).toEqual(['a', 'b', 'c', 'd']);
+		expect(await names()).toEqual(['a', 'b', 'c', 'd']);
+	});
+
+	it('are offered under the widget’s name, and run by namespace or by their unique name', async () => {
+		const found = commands().filter((command) => command.namespace === 'productivity');
+		expect(found.map((command) => command.id)).toEqual([
+			'productivity:todo',
+			'productivity:note',
+			'productivity:check',
+			'productivity:uncheck',
+			'productivity:del',
+			'productivity:clear'
+		]);
+		expect(collectCommands(registry.widgets).errors).toEqual([]);
+		expect(await execute('/productivity:todo call mum', commands())).toEqual({
+			kind: 'done',
+			message: 'Added: call mum'
+		});
+		expect(await execute('/todo call dad', commands())).toMatchObject({
+			message: 'Added: call dad'
+		});
+		expect(await execute('/check 5', commands())).toMatchObject({ message: 'Finished: call mum' });
+		expect(await execute('/productivity', commands())).toMatchObject({ kind: 'failed' });
+		expect(await names()).toEqual(['a', 'b', 'c', 'd', 'call mum', 'call dad']);
+	});
+
+	it('deleting a note offers Undo, and puts it back where it was', async () => {
+		await actions.remove('list');
+		expect((await getNotes()).map((note) => note.id)).toEqual(['ideas']);
+		expect(lastToast()).toMatchObject({ message: 'Deleted To-do' });
+		await lastToast().undo.onClick();
+		expect((await getNotes()).map((note) => note.id)).toEqual(['list', 'ideas']);
+		// A second Undo does not duplicate anything.
+		await lastToast().undo.onClick();
+		expect(await getNotes()).toHaveLength(2);
+		expect(await actions.remove('zzz')).toBeNull();
 	});
 
 	it('shows one message for a command that deletes, not two', async () => {
-		const outcome = await execute('/todo:del 1', collectCommands(registry.widgets).commands);
+		const outcome = await execute('/productivity:del 1', commands());
 		expect(outcome).toEqual({ kind: 'done', message: undefined });
 		expect(toasts).toHaveBeenCalledTimes(1);
 	});
 
-	it('puts a task back where it was, even after other changes, and several at once', async () => {
-		await todoActions.clearFinished();
-		await todoActions.add('e');
-		await todoActions.remove('a');
-		expect(await texts()).toEqual(['b', 'c', 'e']);
-		// Taking back the first delete (the finished one) leaves the later changes alone.
+	it('puts items back where they were, even after other changes', async () => {
+		await actions.clearTicked('list');
+		await actions.addItem('list', 'e');
+		await execute('/productivity:del 1', commands());
+		expect(await names()).toEqual(['b', 'c', 'e']);
 		const [clear] = (toasts.mock.calls as unknown as Shown[]).filter(
 			([message]) => message === 'Cleared 1 finished'
 		);
 		await clear![1].action.onClick();
-		expect(await texts()).toEqual(['b', 'c', 'e', 'd']);
+		expect(await names()).toEqual(['b', 'c', 'e', 'd']);
 		await lastToast().undo.onClick();
-		expect(await texts()).toEqual(['a', 'b', 'c', 'e', 'd']);
-		// A second Undo does not duplicate anything.
-		await lastToast().undo.onClick();
-		expect(await texts()).toEqual(['a', 'b', 'c', 'e', 'd']);
+		expect(await names()).toEqual(['a', 'b', 'c', 'e', 'd']);
 	});
 
-	it('clearing finished tasks says nothing, and changes nothing, when there are none', async () => {
-		await todoActions.clearFinished();
+	it('clearing finished items says nothing, and changes nothing, when there are none', async () => {
+		await actions.clearTicked('list');
 		toasts.mockClear();
-		expect(await todoActions.clearFinished()).toBe(0);
+		expect(await actions.clearTicked('list')).toBe(0);
 		expect(toasts).not.toHaveBeenCalled();
-		expect(await read()).toEqual(['a', 'b', 'c']);
-	});
-
-	it('deleting what is not there does nothing', async () => {
-		expect(await todoActions.remove('zzz')).toBeNull();
-		expect(toasts).not.toHaveBeenCalled();
+		expect(await names()).toEqual(['a', 'b', 'c']);
 	});
 
 	it('does one change at a time, so that quick ones from both sides all count', async () => {
 		await Promise.all([
-			todoActions.add('e'),
-			todoActions.update('a', { important: true }),
-			execute('/todo:new f', collectCommands(registry.widgets).commands),
-			todoActions.remove('b')
+			actions.addItem('list', 'e'),
+			actions.update('ideas', { pinned: true }),
+			execute('/productivity:todo f', commands()),
+			actions.removeItems(
+				'list',
+				(entry) => entry.id === 'b',
+				() => 'gone'
+			)
 		]);
-		const tasks = await getTasks();
-		expect(tasks.map((t) => t.text)).toEqual(['a', 'c', 'd', 'e', 'f']);
-		expect(tasks[0]?.important).toBe(true);
+		expect(await names()).toEqual(['a', 'c', 'd', 'e', 'f']);
+		expect((await getNotes()).find((note) => note.id === 'ideas')?.pinned).toBe(true);
 	});
 
-	it('tells the widget of every change, and takes one back that cannot be stored', async () => {
-		const seen: string[][] = [];
-		const stop = watchTasks((tasks) => seen.push(tasks.map((t) => t.id)));
-		await todoActions.update('a', { done: true });
-		expect(seen).toEqual([['a', 'b', 'c', 'd']]);
+	it('tells the app of every change, and takes one back that cannot be stored', async () => {
+		const seen: number[] = [];
+		const stop = watchNotes((notes) => seen.push(notes.length));
+		await actions.create('text', 'x');
+		expect(seen).toEqual([3]);
 
 		const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
 			throw new Error('full');
 		});
 		seen.length = 0;
-		await expect(todoActions.add('x')).rejects.toThrow('Could not save');
+		await expect(actions.create('text', 'y')).rejects.toThrow('Could not save');
 		// Shown at once, then taken back.
-		expect(seen).toEqual([
-			['a', 'b', 'c', 'd', seen[0]![4]!],
-			['a', 'b', 'c', 'd']
-		]);
+		expect(seen).toEqual([4, 3]);
 		set.mockRestore();
-		expect(await read()).toEqual(['a', 'b', 'c', 'd']);
+		expect(await getNotes()).toHaveLength(3);
 		// And what follows is not held up by it.
-		await todoActions.add('y');
-		expect((await read()).length).toBe(5);
+		await actions.create('text', 'z');
+		expect(await getNotes()).toHaveLength(4);
 		stop();
 	});
 
@@ -709,9 +558,9 @@ describe('one code for the widget and the commands', () => {
 		const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
 			throw new Error('full');
 		});
-		expect(await execute('/todo:new x', collectCommands(registry.widgets).commands)).toEqual({
+		expect(await execute('/productivity:todo x', commands())).toEqual({
 			kind: 'failed',
-			message: 'Could not save. The list may be full: clear some finished tasks.'
+			message: 'Could not save. There may be too much: delete some notes.'
 		});
 		set.mockRestore();
 	});

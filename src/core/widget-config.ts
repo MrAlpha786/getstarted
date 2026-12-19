@@ -10,6 +10,8 @@ export type Data = Record<string, unknown>;
 export interface WidgetConfig<T> {
 	/** The widget's folder name. */
 	id: string;
+	/** Names this widget went by, under which an older export still has its files. */
+	aliases?: string[];
 	schema: z.ZodType<T>;
 	/** What a new install starts with. */
 	defaults: T;
