@@ -16,6 +16,13 @@ export const taskSchema = z.object({
 export type Task = z.infer<typeof taskSchema>;
 export type Filter = 'all' | 'open' | 'done';
 
+/** How the list is ordered: as the user arranged it, or by due date. */
+export const sorts = [
+	{ id: 'manual', name: 'My own order' },
+	{ id: 'due', name: 'Due date' }
+] as const;
+export type Sort = (typeof sorts)[number]['id'];
+
 export const LONGEST = 200;
 
 /** Keeps every task that can be read, from storage or from a file. */
@@ -41,16 +48,25 @@ export function addTask(tasks: Task[], text: string, atTop: boolean) {
 export const changeTask = (tasks: Task[], id: string, changes: Partial<Task>) =>
 	tasks.map((task) => (task.id === id ? { ...task, ...changes } : task));
 
-export function showTasks(tasks: Task[], filter: Filter, doneLast: boolean) {
+/**
+ * By due date, the soonest first, and those without one last. Tasks due the same day, and those
+ * with no date, stay in the order they were in.
+ */
+const byDue = (tasks: Task[]) =>
+	[...tasks].sort((a, b) => (a.due ?? '\uffff').localeCompare(b.due ?? '\uffff'));
+
+export function showTasks(tasks: Task[], filter: Filter, doneLast: boolean, sort: Sort = 'manual') {
 	const shown = tasks.filter((task) => filter === 'all' || task.done === (filter === 'done'));
-	return doneLast ? shown.sort((a, b) => Number(a.done) - Number(b.done)) : shown;
+	const ordered = sort === 'due' ? byDue(shown) : shown;
+	return doneLast ? ordered.sort((a, b) => Number(a.done) - Number(b.done)) : ordered;
 }
 
 /**
  * The tasks as the widget lists them, whichever filter is on: a task's place here, counted from 1,
  * is its number, which the widget shows and the commands take.
  */
-export const numbered = (tasks: Task[], doneLast: boolean) => showTasks(tasks, 'all', doneLast);
+export const numbered = (tasks: Task[], doneLast: boolean, sort: Sort = 'manual') =>
+	showTasks(tasks, 'all', doneLast, sort);
 
 /** Puts the tasks named into this order, in the places they held. Others do not move. */
 export function reorder(tasks: Task[], ids: string[]) {

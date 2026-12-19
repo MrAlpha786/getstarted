@@ -23,7 +23,8 @@
 - Settings, General is now Widgets, and the list holds only names and switches. What a widget adds
   (commands) and what it needs or is needed by are read-only sections at the end of its own page.
 - A widget can require others, and goes off with them.
-- A to-do list widget, with due dates, stars, filters and reordering.
+- A to-do list widget, with due dates, stars, filters and reordering. It can be sorted by due date
+  instead (its settings page); the numbers the commands use follow what is on the screen.
 - A clock widget: five styles and six fonts.
 - A wallpaper widget: colors, patterns, artwork or your own picture.
 - Widgets can be switched off, and their settings are on a page of their own under Widgets.

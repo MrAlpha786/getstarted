@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, openSettings, test } from './fixtures';
+import { expect, openSettings, openWidgetSettings, test } from './fixtures';
 
 const list = (page: Page) => page.getByRole('list', { name: 'Tasks' });
 const tasks = (page: Page) => list(page).getByRole('listitem');
@@ -93,4 +93,48 @@ test('keeps a bookmark dragged over the list among the bookmarks', async ({ page
 	await page.mouse.up();
 	await expect(tasks(page)).toHaveText(['milk', 'bread']);
 	await expect(icon).toBeVisible();
+});
+
+test('sorts by due date when asked, and numbers the tasks as they are listed', async ({ page }) => {
+	await add(page, 'eggs');
+	const input = page.locator('#search-bar-input');
+	const run = async (line: string) => {
+		await input.fill(line);
+		await input.press('Enter');
+		await expect(page.getByRole('search')).toHaveAttribute('aria-busy', 'false');
+	};
+	// Listed as milk, bread, eggs.
+	await run('/todo:due 3 2026-02-01');
+	await run('/todo:due 1 2026-03-01');
+	await expect(tasks(page)).toHaveCount(3);
+	await expect(page.getByLabel('Move milk')).toBeAttached();
+
+	await openWidgetSettings(page, 'To-do list');
+	await page.locator('#todo-sort').click();
+	await page.getByRole('option', { name: 'Due date' }).click();
+	await page.getByRole('button', { name: 'Close settings' }).click();
+
+	// The soonest first, and the one with no date last. Nothing can be dragged.
+	await expect(tasks(page).first()).toContainText('eggs');
+	await expect(tasks(page).nth(1)).toContainText('milk');
+	await expect(tasks(page).nth(2)).toContainText('bread');
+	await expect(page.getByLabel(/^Move /)).toHaveCount(0);
+	const numbers = () =>
+		tasks(page).evaluateAll((items) => items.map((li) => (li as HTMLElement).dataset.number));
+	await expect.poll(numbers).toEqual(['1', '2', '3']);
+
+	// A command names the task by the number on the screen.
+	await run('/todo:check 1');
+	await expect(page.getByRole('checkbox', { name: 'Done: eggs' })).toBeChecked();
+	await expect(tasks(page).last()).toContainText('eggs');
+
+	// It is remembered, and going back to one's own order brings the handles back.
+	await page.reload();
+	await expect(tasks(page).first()).toContainText('milk');
+	await openWidgetSettings(page, 'To-do list');
+	await page.locator('#todo-sort').click();
+	await page.getByRole('option', { name: 'My own order' }).click();
+	await page.getByRole('button', { name: 'Close settings' }).click();
+	await expect(page.getByLabel(/^Move /)).toHaveCount(3);
+	await expect(tasks(page).first()).toContainText('milk');
 });
