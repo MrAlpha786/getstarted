@@ -10,8 +10,8 @@ export default defineConfig({
 	vite: () => ({ plugins: [tailwindcss()], define }),
 	zip: {
 		name: 'GetStarted',
-		artifactTemplate: 'GetStarted-v{{version}}-{{browser}}.zip',
-		sourcesTemplate: 'GetStarted-v{{version}}-sources.zip',
+		artifactTemplate: 'GetStarted-v{{packageVersion}}-{{browser}}.zip',
+		sourcesTemplate: 'GetStarted-v{{packageVersion}}-sources.zip',
 		// Firefox reviewers get the sources; leave out what the build does not need.
 		excludeSources: [
 			'asset/**',
