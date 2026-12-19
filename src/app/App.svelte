@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { userConfig } from '@/core/config.svelte';
+	import { applet } from '@/features/applet/applet.svelte';
 	import { settingsPanel } from '@/features/settings/panel.svelte';
 	import { applyScheme, preview } from '@/features/theme/scheme.svelte';
 	import { activeScheme } from '@/features/theme/schemes';
@@ -61,5 +62,12 @@
 	<!-- Loaded on first use: most new tabs never open it. -->
 	{#await import('@/features/settings/SettingsPanel.svelte') then { default: SettingsPanel }}
 		<SettingsPanel />
+	{/await}
+{/if}
+
+{#if applet.widget}
+	<!-- Loaded on first use, like the settings bar. -->
+	{#await import('@/features/applet/AppletDialog.svelte') then { default: AppletDialog }}
+		<AppletDialog />
 	{/await}
 {/if}

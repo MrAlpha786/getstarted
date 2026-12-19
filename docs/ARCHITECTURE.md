@@ -10,6 +10,7 @@ src/
   entrypoints/newtab/   HTML page and startup code (WXT's entrypoint, also the web build's root)
   app/                  App.svelte (page layout) and global styles
   features/
+    applet/             the dialog that opens a widget's larger view (docs/WIDGETS.md)
     commandline/        what the search box understands: `/commands` that widgets add (docs/WIDGETS.md)
     grid/               the screen's grid: where widgets sit, and arranging them (layout.ts)
     settings/           the settings bar and backup
@@ -17,6 +18,7 @@ src/
   widgets/              one folder per widget with all of its code (docs/WIDGETS.md)
     bookmarks/          the icon grid: drag and drop, site icons, bookmark dialog
     greeting/           the greeting and your name
+    productivity/       notes and checklists: a small list on the page, the app in an applet
     search/             search box and the list of search engines
   core/                 settings schema, defaults, migrations and the settings state
   platform/             everything that differs between extension and web: storage, search

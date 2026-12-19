@@ -13,9 +13,13 @@ export type RegisteredWidget = RegisteredGridWidget | RegisteredBackgroundWidget
 export type RegisteredGridWidget = Loaded<GridWidget>;
 export type RegisteredBackgroundWidget = Loaded<BackgroundWidget>;
 
-type Loaded<T> = Omit<T, 'component' | 'settings'> & { component: Loader; settings?: Loader };
+type Loaded<T> = Omit<T, 'component' | 'settings' | 'applet'> & {
+	component: Loader;
+	settings?: Loader;
+	applet?: Loader;
+};
 
-type Loader = () => Promise<{ default: Component<{ id: string }> }>;
+type Loader = () => Promise<{ default: Component<{ id: string; detail?: string | null }> }>;
 
 // Handing `id` to a component that does not declare it does nothing.
 const withId = (load: ComponentLoader) => load as Loader;
@@ -50,7 +54,8 @@ export function createRegistry() {
 		widgets.set(widget.id, {
 			...widget,
 			component: withId(widget.component),
-			settings: widget.settings && withId(widget.settings)
+			settings: widget.settings && withId(widget.settings),
+			applet: widget.applet && withId(widget.applet)
 		} as RegisteredWidget);
 	}
 

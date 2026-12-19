@@ -2,7 +2,16 @@ import type { Page } from '@playwright/test';
 import { expect, openSettings, test } from './fixtures';
 
 const input = (page: Page) => page.locator('#search-bar-input');
-const tasks = (page: Page) => page.getByRole('list', { name: 'Tasks' }).getByRole('listitem');
+const onPage = (page: Page) => page.locator('[data-widget=productivity]').getByRole('listitem');
+/** The items of the To-do checklist, as they are kept: 'milk', or 'milk ✓' once finished. */
+const items = (page: Page) => () =>
+	page.evaluate(() => {
+		const notes = JSON.parse(localStorage.getItem('productivityNotes') ?? '[]');
+		const list = notes.find((note: { title: string }) => note.title === 'To-do');
+		return (list?.items ?? []).map(
+			(i: { text: string; done: boolean }) => i.text + (i.done ? ' ✓' : '')
+		);
+	});
 
 /** For a line that leaves the page. */
 async function send(page: Page, line: string) {
@@ -20,61 +29,60 @@ test.beforeEach(async ({ page }) => {
 	await page.goto('/');
 });
 
-test('/todo:new adds a task to the to-do list, and clears the line', async ({ page }) => {
-	await run(page, '/todo:new buy milk');
+test('/productivity:todo adds to the To-do checklist, and clears the line', async ({ page }) => {
+	await run(page, '/productivity:todo buy milk');
 	await expect(page.getByText('Added: buy milk')).toBeVisible();
 	await expect(input(page)).toHaveValue('');
-	await expect(tasks(page)).toHaveText(['buy milk']);
+	await expect(onPage(page)).toHaveText([/To-do\s*0 of 1 done/]);
 	// Still there after a reload.
 	await page.reload();
-	await expect(tasks(page)).toHaveText(['buy milk']);
+	await expect(onPage(page)).toHaveText([/To-do\s*0 of 1 done/]);
+	await expect.poll(items(page)).toEqual(['buy milk']);
 });
 
 test('a name that only one widget has works without its namespace', async ({ page }) => {
-	await run(page, '/new buy milk');
+	await run(page, '/todo buy milk');
 	await expect(page.getByText('Added: buy milk')).toBeVisible();
-	await expect(tasks(page)).toHaveText(['buy milk']);
+	await expect.poll(items(page)).toEqual(['buy milk']);
 });
 
-test('shows each task’s number, and /todo:check and /todo:del take it', async ({ page }) => {
-	for (const text of ['milk', 'bread', 'eggs']) await run(page, `/todo:new ${text}`);
-	await expect(tasks(page)).toHaveText(['milk', 'bread', 'eggs']);
-	// The numbers are on the page, but not in the tasks' text.
-	const numbers = () =>
-		tasks(page).evaluateAll((items) => items.map((li) => getComputedStyle(li, '::before').content));
-	await expect.poll(numbers).toEqual(['"1"', '"2"', '"3"']);
-
-	await run(page, '/todo:check 1');
+test('/productivity:check and /productivity:del take the number an item has in the app', async ({
+	page
+}) => {
+	for (const text of ['milk', 'bread', 'eggs']) await run(page, `/productivity:todo ${text}`);
+	await run(page, '/productivity:check 1');
 	await expect(page.getByText('Finished: milk')).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: 'Done: milk' })).toBeChecked();
-	// Finished tasks are listed last, and so are numbered last.
-	await expect(tasks(page)).toHaveText(['bread', 'eggs', 'milk']);
+	await expect.poll(items(page)).toEqual(['milk ✓', 'bread', 'eggs']);
 
-	await run(page, '/todo:del 2');
-	await expect(page.getByText('Deleted eggs')).toBeVisible();
-	await expect(tasks(page)).toHaveText(['bread', 'milk']);
-	await page.reload();
-	await expect(tasks(page)).toHaveText(['bread', 'milk']);
+	await run(page, '/productivity:del 2');
+	await expect(page.getByText('Deleted bread')).toBeVisible();
+	await expect.poll(items(page)).toEqual(['milk ✓', 'eggs']);
+
+	// The app shows the same items.
+	await onPage(page).first().click();
+	const app = page.locator('[data-applet=productivity]');
+	await expect(app.getByRole('checkbox', { name: 'Done: milk' })).toBeChecked();
+	await expect(app.getByRole('checkbox', { name: 'Done: eggs' })).not.toBeChecked();
 });
 
 test('reports a task that is not there, or no number, and keeps the line', async ({ page }) => {
-	await run(page, '/todo:del 4');
+	await run(page, '/productivity:del 4');
 	await expect(page.getByText('There is no task 4')).toBeVisible();
-	await expect(input(page)).toHaveValue('/todo:del 4');
-	await run(page, '/todo:check milk');
-	await expect(page.getByText('Give the number of a task: /todo:check <id>')).toBeVisible();
+	await expect(input(page)).toHaveValue('/productivity:del 4');
+	await run(page, '/productivity:check milk');
+	await expect(page.getByText('Give the number of a task: /productivity:check <id>')).toBeVisible();
 });
 
 test('an unknown or empty command is reported, with what was meant', async ({ page }) => {
 	await run(page, '/nope x');
 	await expect(page.getByText('Unknown command /nope')).toBeVisible();
 	await expect(input(page)).toHaveValue('/nope x');
-	await run(page, '/todo');
+	await run(page, '/productivity');
 	await expect(
-		page.getByText(/Did you mean \/todo:check, \/todo:clear, \/todo:del\?/)
+		page.getByText(/Did you mean \/productivity:check, \/productivity:clear, \/productivity:del\?/)
 	).toBeVisible();
-	await run(page, '/todo:new');
-	await expect(page.getByText('Say what to do: /todo:new <text>')).toBeVisible();
+	await run(page, '/productivity:todo');
+	await expect(page.getByText('Say what to do: /productivity:todo <text>')).toBeVisible();
 	await expect(page).toHaveURL('/');
 });
 
@@ -85,50 +93,50 @@ test('a line that only looks like a path is searched for', async ({ page }) => {
 
 test('finds a command by letters of its name, and Tab takes the only match', async ({ page }) => {
 	await input(page).fill('/');
-	await expect(page.getByRole('option')).toHaveCount(11);
+	await expect(page.getByRole('option')).toHaveCount(9);
 	await input(page).fill('/zzz');
 	await expect(page.getByRole('option')).toHaveCount(0);
-	await input(page).fill('/new');
-	await expect(page.getByRole('option')).toHaveText(['/todo:new <text> Add a task']);
+	await input(page).fill('/todo');
+	await expect(page.getByRole('option')).toHaveText(['/productivity:todo <text> Add a to-do']);
 	await input(page).press('Tab');
-	await expect(input(page)).toHaveValue('/todo:new ');
+	await expect(input(page)).toHaveValue('/productivity:todo ');
 	await expect(input(page)).toBeFocused();
 	// Once it is one command: how it is used.
-	await expect(page.getByText('Add a task')).toBeVisible();
+	await expect(page.getByText('Add a to-do', { exact: true }).first()).toBeVisible();
 	await expect(page.getByRole('option')).toHaveCount(0);
 	await input(page).pressSequentially('write tests');
 	await input(page).press('Enter');
-	await expect(tasks(page)).toHaveText(['write tests']);
+	await expect.poll(items(page)).toEqual(['write tests']);
 });
 
 test('with several matches Tab first picks the best, and then takes it', async ({ page }) => {
-	await input(page).fill('/todo');
-	await expect(page.getByRole('option')).toHaveCount(8);
+	await input(page).fill('/productivity');
+	await expect(page.getByRole('option')).toHaveCount(6);
 	await input(page).press('Tab');
-	await expect(input(page)).toHaveValue('/todo');
-	await expect(page.getByRole('option', { name: /\/todo:check/ })).toHaveAttribute(
+	await expect(input(page)).toHaveValue('/productivity');
+	await expect(page.getByRole('option', { name: /\/productivity:check/ })).toHaveAttribute(
 		'aria-selected',
 		'true'
 	);
 	await input(page).press('Tab');
-	await expect(input(page)).toHaveValue('/todo:check ');
+	await expect(input(page)).toHaveValue('/productivity:check ');
 });
 
 test('picks a suggestion with the arrows and Enter, or a click, without running it', async ({
 	page
 }) => {
-	await input(page).fill('/todo:');
+	await input(page).fill('/productivity:');
 	for (let i = 0; i < 3; i++) await input(page).press('ArrowDown');
-	await expect(page.getByRole('option', { name: /\/todo:del/ })).toHaveAttribute(
+	await expect(page.getByRole('option', { name: /\/productivity:del/ })).toHaveAttribute(
 		'aria-selected',
 		'true'
 	);
 	await input(page).press('Enter');
-	await expect(input(page)).toHaveValue('/todo:del ');
+	await expect(input(page)).toHaveValue('/productivity:del ');
 	await expect(page.getByText('Give the number of a task')).toHaveCount(0);
 	await input(page).fill('/');
-	await page.getByRole('option', { name: /\/todo:new/ }).click();
-	await expect(input(page)).toHaveValue('/todo:new ');
+	await page.getByRole('option', { name: /\/productivity:todo/ }).click();
+	await expect(input(page)).toHaveValue('/productivity:todo ');
 	await expect(input(page)).toBeFocused();
 });
 
@@ -150,26 +158,17 @@ test('the suggestions lie above the widgets after the search box', async ({ page
 	expect(top).toBe(true);
 });
 
-test('the new to-do commands change a task by its number', async ({ page }) => {
-	for (const text of ['milk', 'bread']) await run(page, `/todo:new ${text}`);
-	await run(page, '/todo:star 2');
-	await expect(page.getByRole('button', { name: 'Important: bread' })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-	await run(page, '/todo:edit 1 oat milk');
-	await expect(tasks(page)).toHaveText(['oat milk', 'bread']);
-	await run(page, '/todo:due 1 2020-03-01');
-	await expect(tasks(page).first()).toContainText('2020');
-	await run(page, '/todo:check 1');
-	await expect(page.getByRole('checkbox', { name: 'Done: oat milk' })).toBeChecked();
-	await run(page, '/todo:uncheck 2');
-	await expect(page.getByRole('checkbox', { name: 'Done: oat milk' })).not.toBeChecked();
-	await run(page, '/todo:check 2');
-	await run(page, '/todo:clear');
+test('check, uncheck and clear work by number', async ({ page }) => {
+	for (const text of ['milk', 'bread']) await run(page, `/productivity:todo ${text}`);
+	await run(page, '/productivity:check 1');
+	await run(page, '/productivity:uncheck 1');
+	await expect.poll(items(page)).toEqual(['milk', 'bread']);
+	await run(page, '/productivity:check 2');
+	await run(page, '/productivity:clear');
 	await expect(page.getByText('Cleared 1 finished')).toBeVisible();
-	await expect(tasks(page)).toHaveCount(1);
-	await expect(tasks(page)).toContainText('oat milk');
+	await expect.poll(items(page)).toEqual(['milk']);
+	await run(page, '/productivity:note ideas');
+	await expect(onPage(page)).toHaveText([/ideas/, /To-do/]);
 });
 
 test('/bookmarks:add adds an icon, and /bookmarks:del takes one away', async ({ page }) => {
@@ -192,27 +191,27 @@ test('/bookmarks:open goes to a bookmark', async ({ page }) => {
 test('a name in two widgets needs its namespace', async ({ page }) => {
 	await run(page, '/del 1');
 	await expect(
-		page.getByText('/del is in several widgets: use /bookmarks:del, /todo:del')
+		page.getByText('/del is in several widgets: use /bookmarks:del, /productivity:del')
 	).toBeVisible();
 	await expect(input(page)).toHaveValue('/del 1');
 });
 
-test('deleting by command offers Undo, as the widget’s own button does', async ({ page }) => {
-	for (const text of ['milk', 'bread']) await run(page, `/todo:new ${text}`);
-	await run(page, '/todo:del 1');
+test('deleting by command offers Undo, as the app’s own button does', async ({ page }) => {
+	for (const text of ['milk', 'bread']) await run(page, `/productivity:todo ${text}`);
+	await run(page, '/productivity:del 1');
 	await expect(page.getByText('Deleted milk')).toBeVisible();
 	// One message, with the way back.
 	await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(1);
-	await expect(tasks(page)).toHaveText(['bread']);
+	await expect.poll(items(page)).toEqual(['bread']);
 	await page.getByRole('button', { name: 'Undo' }).click();
-	await expect(tasks(page)).toHaveText(['milk', 'bread']);
+	await expect.poll(items(page)).toEqual(['milk', 'bread']);
 
-	await run(page, '/todo:check 2');
-	await run(page, '/todo:clear');
+	await run(page, '/productivity:check 2');
+	await run(page, '/productivity:clear');
 	// The earlier message may still be on screen: take the one for this change.
 	const cleared = page.locator('[data-sonner-toast]', { hasText: 'Cleared 1 finished' });
 	await cleared.getByRole('button', { name: 'Undo' }).click();
-	await expect(tasks(page)).toHaveText(['milk', 'bread']);
+	await expect.poll(items(page)).toEqual(['milk', 'bread ✓']);
 
 	await run(page, '/bookmarks:del github');
 	await expect(page.getByRole('link', { name: 'github', exact: true })).toHaveCount(0);
@@ -231,10 +230,10 @@ test('the widget list is plain, and a widget’s page ends with read-only sectio
 	await expect(page.getByText('Commands:')).toHaveCount(0);
 	await expect(page.getByText('Needed by')).toHaveCount(0);
 
-	await page.getByRole('button', { name: 'To-do list settings' }).click();
+	await page.getByRole('button', { name: 'Productivity settings' }).click();
 	const commands = page.getByRole('region', { name: 'Commands' });
-	await expect(commands).toContainText('/todo:new <text>');
-	await expect(commands).toContainText('/todo:due <id> <today|tomorrow|YYYY-MM-DD|none>');
+	await expect(commands).toContainText('/productivity:todo <text>');
+	await expect(commands).toContainText('/productivity:note <title>');
 	// After the widget's own settings.
 	const own = await page.getByLabel('Title').boundingBox();
 	expect(own!.y).toBeLessThan((await commands.boundingBox())!.y);
@@ -243,7 +242,7 @@ test('the widget list is plain, and a widget’s page ends with read-only sectio
 	await page.getByRole('button', { name: 'Back to widgets' }).click();
 	await page.getByRole('button', { name: 'Search settings' }).click();
 	const needed = page.getByRole('region', { name: 'Needed by' });
-	await expect(needed).toContainText('To-do list');
+	await expect(needed).toContainText('Productivity');
 	await expect(needed).toContainText('Its commands go quiet');
 });
 
@@ -253,12 +252,12 @@ test('with the search box off, commands go quiet, and come back with it', async 
 	await page.getByRole('switch', { name: 'Show Search' }).click();
 	await expect(input(page)).toHaveCount(0);
 	await page.getByRole('button', { name: 'Back to widgets' }).click();
-	await page.getByRole('button', { name: 'To-do list settings' }).click();
+	await page.getByRole('button', { name: 'Productivity settings' }).click();
 	await expect(page.getByText('Off while Search is off')).toBeVisible();
 	await page.getByRole('button', { name: 'Back to widgets' }).click();
 	await page.getByRole('button', { name: 'Search settings' }).click();
 	await page.getByRole('switch', { name: 'Show Search' }).click();
 	await page.getByRole('button', { name: 'Close settings' }).click();
-	await run(page, '/todo:new back again');
+	await run(page, '/productivity:todo back again');
 	await expect(page.getByText('Added: back again')).toBeVisible();
 });

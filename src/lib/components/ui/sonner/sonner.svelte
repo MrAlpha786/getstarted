@@ -16,7 +16,9 @@
 	style="--normal-bg: var(--color-popover); --normal-text: var(--color-popover-foreground); --normal-border: var(--color-border);"
 	toastOptions={{
 		classes: {
-			toast: 'cn-toast'
+			// An open dialog makes the rest of the page unclickable, but its messages, which may offer Undo,
+			// are not part of the page.
+			toast: 'cn-toast pointer-events-auto'
 		}
 	}}
 	{...restProps}

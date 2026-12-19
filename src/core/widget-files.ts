@@ -10,6 +10,7 @@ export async function exportFiles() {
 
 export async function importFiles(files: Record<string, unknown>) {
 	for (const spec of widgetConfigs) {
-		if (spec.file && Object.hasOwn(files, spec.id)) await spec.file.set(files[spec.id]);
+		const name = [spec.id, ...(spec.aliases ?? [])].find((id) => Object.hasOwn(files, id));
+		if (spec.file && name) await spec.file.set(files[name]);
 	}
 }

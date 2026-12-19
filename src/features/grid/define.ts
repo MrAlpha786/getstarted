@@ -23,7 +23,10 @@ export interface Screen {
  * declare it.
  */
 export type ComponentLoader = () => Promise<{
-	default: Component<{ id: string }> | Component<Record<string, never>>;
+	default:
+		| Component<{ id: string }>
+		| Component<{ id: string; detail?: string | null }>
+		| Component<Record<string, never>>;
 }>;
 
 interface Widget {
@@ -31,6 +34,18 @@ interface Widget {
 	id: string;
 	name: string;
 	component: ComponentLoader;
+	/**
+	 * Its larger view, shown in a dialog over the page. A widget with one stays simple on the page,
+	 * and the applet holds the rest; the widget opens it with `opens` and `OpenButton` from
+	 * `@/features/applet` (docs/WIDGETS.md). To the user it is an applet; to the code it is still
+	 * this widget, with more to it.
+	 */
+	applet?: ComponentLoader;
+	/**
+	 * How the applet's dialog looks: `page` (the default) has the widget's name above the applet;
+	 * `app` is wide, with nothing above, for an applet that is a small app with its own layout.
+	 */
+	appletStyle?: 'page' | 'app';
 	/** The widget's own page, opened from the list under Settings, Widgets. */
 	settings?: ComponentLoader;
 	/**

@@ -1,4 +1,5 @@
 import type { Clock } from './config';
+import { localZone } from './zones';
 
 const two = (n: number) => String(n).padStart(2, '0');
 
@@ -38,4 +39,29 @@ export function inWords(time: Date) {
 	const amount =
 		gap === 15 ? 'quarter' : gap === 30 ? 'half' : `${spoken(gap)} minute${gap === 1 ? '' : 's'}`;
 	return `${amount} ${minute > 30 ? 'to' : 'past'} ${hour}`;
+}
+
+/** The time in another zone, in the hours the clock is set to: `22:08` or `10:08 PM`. */
+export function zoneTime(time: Date, zone: string, hours: Clock['hours']) {
+	return new Intl.DateTimeFormat(undefined, {
+		hour: hours === '24' ? '2-digit' : 'numeric',
+		minute: '2-digit',
+		...(hours !== 'auto' && { hourCycle: hours === '24' ? 'h23' : 'h12' }),
+		timeZone: zone
+	}).format(time);
+}
+
+const dayIn = (time: Date, zone: string) => {
+	const [year, month, day] = new Intl.DateTimeFormat('en-CA', { timeZone: zone })
+		.format(time)
+		.split('-')
+		.map(Number);
+	return Date.UTC(year!, month! - 1, day!) / 86_400_000;
+};
+
+/** How many days ahead (or, below zero, behind) the date is in that zone, compared with here. */
+export const daysAhead = (time: Date, zone: string) => dayIn(time, zone) - dayIn(time, localZone());
+
+export function dayWord(days: number) {
+	return days === 0 ? '' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday' : '';
 }

@@ -6,6 +6,7 @@
 	import config, { type Clock } from './config';
 	import Face from './Face.svelte';
 	import { faces, fonts, hourFormats } from './options';
+	import { MOST_ON_PAGE } from './zones';
 
 	const store = widgetState(config);
 	let error = $state('');
@@ -70,6 +71,23 @@
 			<ToggleGroup.Item value={format.id}>{format.name}</ToggleGroup.Item>
 		{/each}
 	</ToggleGroup.Root>
+
+	<h3 class="text-sm font-semibold">Clocks on the page</h3>
+	<ToggleGroup.Root
+		type="single"
+		variant="outline"
+		bind:value={() => String(store.value.shown), (shown) => shown && save({ shown: Number(shown) })}
+		aria-label="Clocks on the page"
+		class="-mt-2 grid w-full grid-cols-3"
+	>
+		{#each { length: MOST_ON_PAGE }, index (index)}
+			<ToggleGroup.Item value={String(index + 1)}>{index + 1}</ToggleGroup.Item>
+		{/each}
+	</ToggleGroup.Root>
+	<p class="text-muted-foreground -mt-2 text-xs">
+		The first is your own time. The others are world clocks, which you add and order in the clock's
+		applet: click the clock to open it. The page never shows more than {MOST_ON_PAGE}.
+	</p>
 
 	{#each [{ key: 'seconds', name: 'Seconds' }, { key: 'date', name: 'Date' }] as const as option (option.key)}
 		<div class="flex items-center justify-between">

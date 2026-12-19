@@ -2,9 +2,12 @@ import { defineCommands } from '@/features/commandline/define';
 import { defineWidget } from '@/features/grid/define';
 
 export default defineWidget({
-	id: 'todo',
-	name: 'To-do list',
-	component: () => import('./Todo.svelte'),
+	id: 'productivity',
+	name: 'Productivity',
+	component: () => import('./Productivity.svelte'),
+	// The notes in full: a click on the box opens them.
+	applet: () => import('./Applet.svelte'),
+	appletStyle: 'app',
 	settings: () => import('./Settings.svelte'),
 	size: { minW: 3, maxW: 12, minH: 4, maxH: 20 },
 	// Beside the page's column where the screen is wide enough, and otherwise below it, leaving the
@@ -17,50 +20,38 @@ export default defineWidget({
 	commands: defineCommands([
 		// Loaded when first used, as this file is read on every new tab.
 		{
-			name: 'new',
-			description: 'Add a task',
+			name: 'todo',
+			description: 'Add a to-do',
 			args: '<text>',
 			run: async (args) => (await import('./commands')).add(args)
 		},
 		{
+			name: 'note',
+			description: 'Add a note, to write in later',
+			args: '<title>',
+			run: async (args) => (await import('./commands')).note(args)
+		},
+		{
 			name: 'check',
-			description: 'Finish a task, by its number',
+			description: 'Finish a to-do, by its number',
 			args: '<id>',
 			run: async (args) => (await import('./commands')).check(args)
 		},
 		{
 			name: 'uncheck',
-			description: 'Take a finished task back, by its number',
+			description: 'Take a finished to-do back, by its number',
 			args: '<id>',
 			run: async (args) => (await import('./commands')).uncheck(args)
 		},
 		{
-			name: 'star',
-			description: 'Star a task, or take the star off, by its number',
-			args: '<id>',
-			run: async (args) => (await import('./commands')).star(args)
-		},
-		{
-			name: 'edit',
-			description: 'Change the text of a task, by its number',
-			args: '<id> <text>',
-			run: async (args) => (await import('./commands')).edit(args)
-		},
-		{
-			name: 'due',
-			description: 'Set the due date of a task, or take it away',
-			args: '<id> <today|tomorrow|YYYY-MM-DD|none>',
-			run: async (args) => (await import('./commands')).due(args)
-		},
-		{
 			name: 'del',
-			description: 'Delete a task, by its number',
+			description: 'Delete a to-do, by its number',
 			args: '<id>',
 			run: async (args) => (await import('./commands')).del(args)
 		},
 		{
 			name: 'clear',
-			description: 'Delete all finished tasks',
+			description: 'Delete all finished to-dos',
 			run: async (args) => (await import('./commands')).clear(args)
 		}
 	])

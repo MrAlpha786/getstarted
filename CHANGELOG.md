@@ -14,18 +14,22 @@
 - Undo while arranging reverses the last drop or Reset (also Ctrl or Cmd with Z).
 - The greeting follows the time and day, and shows your own messages when you schedule them.
 - Commands in the search box: widgets add their own, typed with a slash and the widget's name,
-  such as `/todo:new buy milk`, `/todo:check 2` and `/todo:del 2` (the to-do list now shows each
-  task's number). Two widgets can have a command of the same name; the namespace tells them apart,
+  such as `/productivity:todo buy milk`, `/productivity:check 2` and `/productivity:del 2` (the
+  applet shows each note's number). Two widgets can have a command of the same name; the namespace tells them apart,
   and a name only one widget has works without it. Typing `/` lists the commands, found by fuzzy
-  search; Tab takes the only match. More of them: `/todo:uncheck`, `star`, `edit`, `due`, `clear`;
+  search; Tab takes the only match. More of them: `/productivity:uncheck`, `note`, `clear`;
   `/bookmarks:add`, `open`, `del`. They need the search box: switch it off and they go quiet,
   as the widget pages under Settings say.
 - Settings, General is now Widgets, and the list holds only names and switches. What a widget adds
   (commands) and what it needs or is needed by are read-only sections at the end of its own page.
 - A widget can require others, and goes off with them.
-- A to-do list widget, with due dates, stars, filters and reordering. It can be sorted by due date
-  instead (its settings page); the numbers the commands use follow what is on the screen.
-- A clock widget: five styles and six fonts.
+- A productivity widget, a notes app: text notes and checklists, pinned or by the latest changed,
+  with search. The page lists the notes (a title and the start of the text, or how far a checklist
+  is); a click opens one in the app, a dialog with the list beside the note, saved as you type. It
+  was the to-do list: its tasks become a checklist called To-do, its text a note, and its settings
+  carry over. Notes are kept on this device, and are in the backup.
+- A clock widget: five styles and six fonts. It shows up to three clocks on the page, your own and
+  world clocks; more of them are kept in its applet, which a click on the clock opens.
 - A wallpaper widget: colors, patterns, artwork or your own picture.
 - Widgets can be switched off, and their settings are on a page of their own under Widgets.
 - Each widget is one folder with its own code and settings (docs/WIDGETS.md). The settings file
