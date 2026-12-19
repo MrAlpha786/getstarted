@@ -150,7 +150,12 @@ test('a click on a button or a field in a widget does not open its applet', asyn
 	await page.getByRole('heading', { name: 'Notes' }).click();
 	await expect(page.getByRole('dialog', { name: 'Productivity' })).toBeVisible();
 	await page.keyboard.press('Escape');
-	// Selecting text does not open it.
-	await page.getByRole('heading', { name: 'Notes' }).dblclick();
+	// Selecting text, by dragging across it, does not open it.
+	const title = (await page.getByRole('heading', { name: 'Notes' }).boundingBox())!;
+	await page.mouse.move(title.x + 1, title.y + title.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(title.x + title.width - 1, title.y + title.height / 2, { steps: 5 });
+	await page.mouse.up();
+	expect(await page.evaluate(() => window.getSelection()?.toString())).toContain('Notes');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
