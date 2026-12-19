@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+// Browsers take only numbers as a version: a suffix, as in 0.4.0-alpha.1, goes in `version_name`.
+const [numbers] = version.split('-');
 
 // Store identity and permissions. A change here needs a deliberate decision.
 const targets = [
@@ -25,7 +27,8 @@ for (const { browser, permissions } of targets) {
 		expect(manifest).toMatchObject({
 			manifest_version: 3,
 			name: 'GetStarted - Minimal & Fast Startpage',
-			version,
+			version: numbers,
+			...(version !== numbers && browser === 'chrome' && { version_name: version }),
 			permissions
 		});
 		expect(existsSync(`.output/${browser}-mv3/${manifest.chrome_url_overrides.newtab}`)).toBe(true);
