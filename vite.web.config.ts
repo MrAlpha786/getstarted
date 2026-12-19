@@ -14,5 +14,14 @@ export default defineConfig({
 	plugins: [svelte({ configFile: path.resolve(root, 'svelte.config.js') }), tailwindcss()],
 	resolve: { alias },
 	define,
+	// Widgets, settings pages and applets are loaded when first used, which the dependency scan does
+	// not follow. Left to be found then, their packages are bundled on the first click and the page
+	// reloads in the middle of it (the first click on Settings failed). Scan the whole source instead.
+	optimizeDeps: {
+		entries: [
+			path.resolve(root, 'src/entrypoints/newtab/index.html'),
+			path.resolve(root, 'src/**/*.{svelte,ts}')
+		]
+	},
 	build: { outDir: path.resolve(root, 'dist/web'), emptyOutDir: true }
 });
