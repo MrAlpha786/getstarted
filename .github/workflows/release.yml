@@ -1,5 +1,7 @@
 name: Release
 
+# Started by `pnpm release <version> --push` (scripts/release.mjs), which pushes the tag. A version
+# with a suffix, such as 0.4.0-alpha.1, is published as a pre-release.
 on:
   push:
     tags: ['v*']
@@ -24,7 +26,23 @@ jobs:
         with:
           name: extension-zips
           path: zips
+      - name: Checksums
+        run: cd zips && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Notes from the changelog
+        run: |
+          {
+            awk -v tag="## $GITHUB_REF_NAME " 'index($0, tag) == 1 {on = 1; next} /^## / {on = 0} on' CHANGELOG.md
+            echo
+            echo "**Install:** Chrome and Edge: unzip the \`chrome\` file and load it unpacked, or wait for the store."
+            echo "Firefox: use the \`firefox\` file from about:debugging. The \`sources\` file is for store reviewers."
+            echo "Check a download against \`SHA256SUMS.txt\`."
+          } > notes.md
       - name: Create the GitHub release
-        run: gh release create "$GITHUB_REF_NAME" zips/*.zip --verify-tag --generate-notes
+        run: |
+          flags=()
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" zips/* \
+            --verify-tag --title "GetStarted ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md --generate-notes "${flags[@]}"
         env:
           GH_TOKEN: ${{ github.token }}
