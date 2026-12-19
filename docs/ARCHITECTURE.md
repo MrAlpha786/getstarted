@@ -73,11 +73,13 @@ screenshots differ between operating systems. After an intended visual change, r
 
 ## Releasing
 
-1. Update `CHANGELOG.md` and commit.
-2. `pnpm verify`
-3. `pnpm version patch` (or `minor`, `major`) commits the new version and tags it.
-4. Push the commit and the tag. The Release workflow tests, builds the zips and attaches them
-   to a GitHub release.
-5. Upload the zips to the browser stores. The Firefox store also asks for the sources zip.
+1. Put what changed under `## Unreleased` in `CHANGELOG.md` and commit everything.
+2. `pnpm release 0.4.0-alpha.1 --push` (or `patch`, `minor`, `major`). It runs `pnpm verify`, sets the
+   version, dates the changelog, commits, tags and pushes (`scripts/release.mjs`; without `--push` it
+   stops before pushing, and `--dry-run` only checks).
+3. The tag starts the Release workflow, which tests again, builds the zips for Chrome, Firefox and
+   Safari and the sources, and publishes a GitHub release with them, a `SHA256SUMS.txt` and the
+   changelog as notes. A version with a suffix (`-alpha.1`) is marked as a pre-release.
+4. Upload the zips to the browser stores. The Firefox store also asks for the sources zip.
 
 Pushing to the `release` branch deploys the web version to GitHub Pages.
