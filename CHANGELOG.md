@@ -13,10 +13,20 @@
 - While arranging, widgets move out of the way of the one being moved, and back once it has passed.
 - Undo while arranging reverses the last drop or Reset (also Ctrl or Cmd with Z).
 - The greeting follows the time and day, and shows your own messages when you schedule them.
+- Commands in the search box: widgets add their own, typed with a slash and the widget's name,
+  such as `/todo:new buy milk`, `/todo:check 2` and `/todo:del 2` (the to-do list now shows each
+  task's number). Two widgets can have a command of the same name; the namespace tells them apart,
+  and a name only one widget has works without it. Typing `/` lists the commands, found by fuzzy
+  search; Tab takes the only match. More of them: `/todo:uncheck`, `star`, `edit`, `due`, `clear`;
+  `/bookmarks:add`, `open`, `del`. They need the search box: switch it off and they go quiet,
+  as the widget pages under Settings say.
+- Settings, General is now Widgets, and the list holds only names and switches. What a widget adds
+  (commands) and what it needs or is needed by are read-only sections at the end of its own page.
+- A widget can require others, and goes off with them.
 - A to-do list widget, with due dates, stars, filters and reordering.
 - A clock widget: five styles and six fonts.
 - A wallpaper widget: colors, patterns, artwork or your own picture.
-- Widgets can be switched off, and their settings are on a page of their own under General.
+- Widgets can be switched off, and their settings are on a page of their own under Widgets.
 - Each widget is one folder with its own code and settings (docs/WIDGETS.md). The settings file
   holds an entry per widget; files from earlier versions still import.
 - Choose the shape of the icons (circle, squircle and others) and their size.

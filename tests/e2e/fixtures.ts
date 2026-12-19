@@ -53,7 +53,7 @@ export async function openSettings(page: Page, section = 'Theme') {
 }
 
 export async function openWidgetSettings(page: Page, name: string) {
-	await openSettings(page, 'General');
+	await openSettings(page, 'Widgets');
 	await page.getByRole('button', { name: `${name} settings` }).click();
 }
 

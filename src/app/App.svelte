@@ -6,14 +6,16 @@
 	import { arrange } from '@/features/grid/arrange.svelte';
 	import { setWidgets } from '@/features/grid/context';
 	import { isBackground } from '@/features/grid/define';
-	import { isEnabled } from '@/features/grid/enabled.svelte';
+	import { isActive } from '@/features/grid/enabled.svelte';
 	import type { RegisteredBackgroundWidget, RegisteredGridWidget } from '@/features/grid/registry';
 	import WidgetGrid from '@/features/grid/WidgetGrid.svelte';
 	import { registry } from '@/widgets/registry';
 	import SettingsButton from './SettingsButton.svelte';
 
 	setWidgets(registry.widgets);
-	const enabled = $derived(registry.widgets.filter((widget) => isEnabled(widget.id)));
+	const enabled = $derived(
+		registry.widgets.filter((widget) => isActive(widget.id, registry.widgets))
+	);
 	const backgrounds = $derived(
 		enabled.filter((widget): widget is RegisteredBackgroundWidget => isBackground(widget))
 	);

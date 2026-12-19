@@ -197,6 +197,11 @@ body,
 	container-type: size;
 }
 
+/* A widget's own list, such as the command suggestions, must not fall behind the widgets after it. */
+[data-widget]:has(.suggestions) {
+	z-index: 20;
+}
+
 .topbar {
 	height: min(100cqh, clamp(2rem, 72cqh, 4rem));
 	flex-shrink: 0;

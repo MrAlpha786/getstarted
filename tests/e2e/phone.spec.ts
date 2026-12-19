@@ -82,7 +82,7 @@ test('the settings sheet keeps one height on every tab', async ({ page }) => {
 	await openSettings(page);
 	const panel = page.getByRole('complementary', { name: 'Settings' });
 	const height = (await panel.boundingBox())!.height;
-	for (const name of ['General', 'Backup', 'About', 'Theme']) {
+	for (const name of ['Widgets', 'Backup', 'About', 'Theme']) {
 		await page.getByRole('tab', { name }).tap();
 		expect((await panel.boundingBox())!.height).toBe(height);
 	}

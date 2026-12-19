@@ -24,6 +24,7 @@ const validId = /^[a-z0-9-]+$/;
 
 function problem(widget: WidgetDefinition) {
 	if (!validId.test(widget.id)) return 'ids use a-z, 0-9 and -';
+	if (widget.requires?.includes(widget.id)) return 'it cannot require itself';
 	if (isBackground(widget)) return;
 	const { minW, maxW, minH, maxH } = widget.size;
 	if (![minW, maxW, minH, maxH].every((n) => Number.isInteger(n) && n > 0)) {

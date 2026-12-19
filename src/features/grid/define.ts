@@ -4,6 +4,7 @@
  */
 import type { Component } from 'svelte';
 import type { Orientation, Rect } from '@/core/schema';
+import type { Command } from '@/features/commandline/define';
 
 /** The screen a default place is chosen for. */
 export interface Screen {
@@ -30,8 +31,19 @@ interface Widget {
 	id: string;
 	name: string;
 	component: ComponentLoader;
-	/** The widget's own page, opened from the list under Settings, General. */
+	/** The widget's own page, opened from the list under Settings, Widgets. */
 	settings?: ComponentLoader;
+	/**
+	 * Other widgets build on it: Settings, Widgets says what goes with it when it is switched off.
+	 */
+	core?: boolean;
+	/**
+	 * Ids of widgets it cannot do without. While one of them is off, or is not installed, this one
+	 * is off as well, and comes back, with its place and settings, when they do.
+	 */
+	requires?: string[];
+	/** What it adds to the command line, while it is on: `/name ...` (docs/WIDGETS.md). */
+	commands?: Command[];
 	/** Lower numbers are placed, and listed in Settings, first. */
 	order: number;
 }

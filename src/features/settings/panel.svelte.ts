@@ -2,6 +2,6 @@
 export const settingsPanel = $state({
 	open: false,
 	section: 'theme',
-	/** The widget whose own settings are showing, under General. */
+	/** The widget whose own settings are showing, under Widgets. */
 	widget: null as string | null
 });
